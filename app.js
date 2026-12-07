@@ -75,7 +75,7 @@
     return out;
   }
   function proofText(sec) {
-    for (var k in sec) if (k.indexOf("extra proof") === 0 || k.indexOf("proof photos") === 0 || k.indexOf("proof link") === 0) return sec[k] || "";
+    for (var k in sec) if (k.indexOf("your review") === 0 || k.indexOf("extra proof") === 0 || k.indexOf("proof photos") === 0 || k.indexOf("proof link") === 0) return sec[k] || "";
     return "";
   }
   function proofParts(note) {
@@ -100,9 +100,9 @@
       var late = e.loggedAt ? (new Date(e.loggedAt) - endOfDay) > 24 * 3600 * 1000 : false;
       out.push({ num: num, lb: true, url: e.link, player: player, at: e.loggedAt || e.firstSeen || "",
         title: e.title || "Untitled", year: isNaN(y) ? null : y, date: e.watchedDate, insta: ig,
-        proof: ig ? (reel ? "Instagram reel" : "Instagram carousel") : "Letterboxd",
+        proof: "Letterboxd",
         note: rev.replace(ig, "").replace(/#short\b/ig, "").trim(),
-        rewatch: !!e.rewatch, short: /#short\b/i.test(rev), review: reel,
+        rewatch: !!e.rewatch, short: /#short\b/i.test(rev), review: false,
         late: late, removed: !!e.removed,
         edited: (e.changes || []).some(function (c) { return c.field !== "removed"; }) });
     });
@@ -150,7 +150,7 @@
     var vs = (S.vetoes || []).filter(function (v) { return v.player === key; }).sort(function (a, b) { return a.at.localeCompare(b.at); });
     for (var k = 0; k < vs.length; k++) {
       for (var i = 0; i < WEEKS.length; i++) {
-        var hit = (S.picks || []).some(function (pk) { return pk.player === opp.key && pk.week === i && pk.films.some(function (f) { return norm(f.title) === norm(vs[k].film); }); });
+        var hit = (S.picks || []).some(function (pk) { return pk.player === opp.key && pk.week === i && pk.films.some(function (f) { return sameFilm(f.title, vs[k].film); }); });
         if (hit && new Date(vs[k].at) < lockAt(i)) return Object.assign({ week: i }, vs[k]);
       }
     }
@@ -162,7 +162,7 @@
     if (!opp) return out;
     WEEKS.forEach(function (W, i) {
       var pk = effective("picks", opp.key, i);
-      (pk && pk.films || []).forEach(function (f) { out.push({ title: f.title, theme: f.theme, week: i, vetoed: !!(veto && veto.week === i && norm(veto.film) === norm(f.title)) }); });
+      (pk && pk.films || []).forEach(function (f) { out.push({ title: f.title, theme: f.theme, week: i, vetoed: !!(veto && veto.week === i && sameFilm(veto.film, f.title)) }); });
     });
     return out;
   }
@@ -170,11 +170,41 @@
     if (f.failed || f.copied || f.removed) return false;
     var wi = weekIndex(f.date); if (wi < 0) return false;
     var n = norm(f.title), wl = effective("lists", f.player, wi);
-    if (wl && wl.items.some(function (it) { return it.theme && norm(it.title) === n; })) return true;
-    return picksFor(f.player).some(function (pk) { return pk.week === wi && pk.theme && !pk.vetoed && norm(pk.title) === n; });
+    if (wl && wl.items.some(function (it) { return it.theme && sameFilm(it.title, f.title); })) return true;
+    return picksFor(f.player).some(function (pk) { return pk.week === wi && pk.theme && !pk.vetoed && sameFilm(pk.title, f.title); });
   }
   function norm(t) { return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\(\s*\d{4}\s*\)/g, "").replace(/[^a-z0-9]+/g, " ").replace(/^\s*the\s+/, "").trim(); }
-  function watchedBy(key, title) { var n = norm(title); return !!n && S.films.some(function (f) { return f.player === key && !f.copied && norm(f.title) === n; }); }
+  // Forgiving title match: ignores punctuation, accents, "The", years and "directed by …";
+  // a bracketed alternative title also matches ("Pikunikku (Picnic)" = "Picnic");
+  // and small spelling slips are allowed on longer titles ("Salam Bombay" = "Salaam Bombay!").
+  function titleVariants(t) {
+    var raw = String(t || "").replace(/\s+(?:-|–|—)?\s*(?:directed by|dir\.?|by)\s+.*$/i, "");
+    var out = [], main = raw.replace(/\([^)]*\)|\[[^\]]*\]/g, " ");
+    out.push(norm(main));
+    (raw.match(/\(([^)]*)\)/g) || []).forEach(function (m) {
+      m.slice(1, -1).split(/[,/;]/).forEach(function (part) { var n = norm(part.replace(/\b(19|20)\d{2}\b/g, "")); if (n && !/^\d+$/.test(n)) out.push(n); });
+    });
+    return out.filter(Boolean);
+  }
+  function editDistance(a, b) {
+    if (Math.abs(a.length - b.length) > 2) return 3;
+    var prev = []; for (var j = 0; j <= b.length; j++) prev[j] = j;
+    for (var i = 1; i <= a.length; i++) {
+      var cur = [i];
+      for (var k = 1; k <= b.length; k++) cur[k] = Math.min(prev[k] + 1, cur[k - 1] + 1, prev[k - 1] + (a[i - 1] === b[k - 1] ? 0 : 1));
+      prev = cur;
+    }
+    return prev[b.length];
+  }
+  function sameFilm(a, b) {
+    var va = titleVariants(a), vb = titleVariants(b);
+    return va.some(function (x) { return vb.some(function (y) {
+      if (x === y) return true;
+      var n = Math.min(x.length, y.length), allow = n >= 12 ? 2 : (n >= 6 ? 1 : 0);
+      return allow > 0 && editDistance(x, y) <= allow;
+    }); });
+  }
+  function watchedBy(key, title) { return !!norm(title) && S.films.some(function (f) { return f.player === key && !f.copied && sameFilm(f.title, title); }); }
   function checked(text, word) {
     var lines = String(text || "").split("\n");
     for (var i = 0; i < lines.length; i++) { var l = lines[i].toLowerCase(); if (l.indexOf("[x]") >= 0 && l.indexOf(word) >= 0) return true; }
@@ -202,7 +232,7 @@
           proof: sec["post type"] ? (/^reel/i.test(sec["post type"]) ? "Instagram reel" : "Instagram carousel") : (sec["proof"] || ""),
           note: proofText(sec),
           rewatch: checked(flags, "rewatch"), short: checked(flags, "short under"), assigned: checked(flags, "assigned"),
-          review: /^reel/i.test(sec["post type"] || "") || checked(flags, "review posted"), theme: checked(flags, "theme")
+          review: false, theme: checked(flags, "theme")
         }));
       } else if (isBonus) {
         var wk = String(sec["which week? (needed for sick day pass)"] || "").match(/Week\s*(\d)/i);
@@ -231,7 +261,7 @@
     // spot-checks: only the first 3 per player count, and only on the opponent's films
     // Films logged on Letterboxd (synced hourly into data/letterboxd.json)
     var lbf = lbFilms();
-    films = films.filter(function (f) { return !lbf.some(function (l) { return l.player === f.player && l.date === f.date && norm(l.title) === norm(f.title); }); }).concat(lbf);
+    films = films.filter(function (f) { return !lbf.some(function (l) { return l.player === f.player && l.date === f.date && sameFilm(l.title, f.title); }); }).concat(lbf);
     spots.sort(function (a, b) { return a.at.localeCompare(b.at); });
     var used = {}; var failedNums = {};
     var filmByNum = {}; films.forEach(function (f) { filmByNum[f.num] = f; });
@@ -258,7 +288,7 @@
     var pickCache = {};
     films.forEach(function (f) {
       var pl = pickCache[f.player] || (pickCache[f.player] = picksFor(f.player));
-      f.assigned = pl.some(function (pk) { return !pk.vetoed && norm(pk.title) === norm(f.title); });
+      f.assigned = pl.some(function (pk) { return !pk.vetoed && sameFilm(pk.title, f.title); });
     });
     S.films = films; S.bonuses = bonuses; S.spots = spots; S.payments = payments; S.violations = violations; S.ignored = ignored; S.spotUsed = used;
   }
@@ -288,7 +318,7 @@
     fs.forEach(function (f) { var wi = weekIndex(f.date); if (wi < 0) return; films += filmValue(f); pts += filmPoints(f); weeks[wi].count += filmValue(f); if (themeFit(f)) weeks[wi].theme++; });
     // Picks: watch at least (picks given - 3), i.e. 9 of 12; -3 points per pick short, counted after the last week
     var pl = picksFor(key).filter(function (x) { return !x.vetoed; });
-    var pw = pl.filter(function (x) { return fs.some(function (f) { return weekIndex(f.date) >= 0 && !f.failed && !f.copied && !f.removed && norm(f.title) === norm(x.title); }); }).length;
+    var pw = pl.filter(function (x) { return fs.some(function (f) { return weekIndex(f.date) >= 0 && !f.failed && !f.copied && !f.removed && sameFilm(f.title, x.title); }); }).length;
     var pneed = Math.max(0, pl.length - PICKS_SPARE), pshort = today > END ? Math.max(0, pneed - pw) : 0;
     var missed = 0, owes = 0, themeBonus = 0;
     weeks.forEach(function (w, i) {
@@ -428,7 +458,7 @@
     if (!vs.length) { vl.appendChild(el("p", { cls: "muted", style: "margin:0", text: "No violations raised." })); return; }
     vs.forEach(function (v) {
       var by = pinfo(v.player), ag = pinfo(v.against);
-      var what = v.kind === "unpaid" ? ("Unpaid fine, week " + (v.week + 1)) : v.kind === "copied" ? ("Copied post on film #" + (v.film || "?")) : "Other rule break";
+      var what = v.kind === "unpaid" ? ("Unpaid fine, week " + (v.week + 1)) : v.kind === "copied" ? ("Copied review on film #" + (v.film || "?")) : "Other rule break";
       var effect = !v.valid ? "Not counted (check the week or film number)" : v.kind === "copied" ? "Film scores 0, −3" : v.kind === "unpaid" ? "Fine doubles if not paid by the deadline" : "Settle it in the chat";
       vl.appendChild(el("div", { style: "display:flex;gap:10px;flex-wrap:wrap;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px" }, [
         el("span", { cls: "pill bad", text: "Violation" }),
@@ -524,20 +554,21 @@
     rows.forEach(function (f) {
       var p = pinfo(f.player) || { name: "?", cls: "" };
       var tags = el("div", { cls: "tags" });
-      [["rewatch", "Rewatch"], ["short", "Short"], ["assigned", "Assigned"], ["review", "Reel +2"]].forEach(function (x) { if (f[x[0]]) tags.appendChild(el("span", { cls: "tag", text: x[1] })); });
+      [["rewatch", "Rewatch"], ["short", "Short"], ["assigned", "Assigned"]].forEach(function (x) { if (f[x[0]]) tags.appendChild(el("span", { cls: "tag", text: x[1] })); });
       if (themeFit(f)) tags.appendChild(el("span", { cls: "tag", style: "color:var(--ok);border-color:var(--ok)", text: "Theme ✓" }));
       if (f.year && f.year < 1980) tags.appendChild(el("span", { cls: "tag", text: "Pre-1980" }));
       if (f.removed) tags.appendChild(el("span", { cls: "pill soon", text: "Deleted on Letterboxd" }));
       if (f.late) tags.appendChild(el("span", { cls: "pill bad", text: "Logged late" }));
       if (f.edited) tags.appendChild(el("span", { cls: "pill bad", text: "Edited after logging" }));
-      if (f.copied) tags.appendChild(el("span", { cls: "pill bad", text: "Copied post" }));
+      if (f.copied) tags.appendChild(el("span", { cls: "pill bad", text: "Copied review" }));
       else if (f.failed) tags.appendChild(el("span", { cls: "pill bad", text: "Failed spot-check" }));
       var pp = proofParts(f.note), noteTxt = pp.text;
       var ig = /^https:\/\/(www\.)?instagram\.com\//i.test(f.insta) ? f.insta : (/^(www\.)?instagram\.com\//i.test(f.insta) ? "https://" + f.insta : "");
       var linkKids = [];
       if (ig) linkKids.push(el("a", { href: ig, target: "_blank", rel: "noopener noreferrer", text: "Instagram post" }));
       pp.urls.slice(0, 3).forEach(function (u, i) { linkKids.push(el("a", { href: u, target: "_blank", rel: "noopener noreferrer", text: "Extra " + (i + 1) })); });
-      var links = linkKids.length ? el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" }, linkKids) : el("span", { cls: "pill bad", text: "No post" });
+      if (f.lb && f.url) linkKids.unshift(el("a", { href: f.url, target: "_blank", rel: "noopener noreferrer", text: "Letterboxd entry" }));
+      var links = linkKids.length ? el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" }, linkKids) : null;
       t.appendChild(el("tr", null, [
         el("td", { text: f.date ? fmtDate(f.date) : "?" }),
         el("td", null, [el("span", { cls: "pill " + p.cls, text: p.name })]),
