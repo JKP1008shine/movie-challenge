@@ -115,10 +115,11 @@ tr.wk-past td{opacity:.6}
 .bd-tbl tr.muted td{color:var(--mute)}
 .map-wrap{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px;overflow:hidden}
 .map-wrap svg{width:100%;height:auto;display:block;touch-action:manipulation}
-.map-wrap path{stroke:#fff;stroke-width:.5;cursor:pointer;transition:opacity .15s}
-.map-wrap path.none{fill:#E9E4E2;cursor:default}
-.map-wrap path.sel,.map-wrap circle.sel{stroke:var(--ink);stroke-width:1.6}
-.map-wrap circle{stroke:#fff;stroke-width:1;cursor:pointer}
+.map-wrap path{fill:#E9E4E2;stroke:#fff;stroke-width:.5;cursor:default}
+.map-wrap path.has{cursor:pointer}
+.map-wrap path.sel{fill:#DCD4D1}
+.map-wrap circle.dot{stroke:#fff;stroke-width:1.2;cursor:pointer;fill-opacity:.92}
+.map-wrap circle.dot.sel{stroke:var(--ink);stroke-width:1.8}
 .map-legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;margin:10px 2px 0;color:var(--mute)}
 .map-legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px}
 .map-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:0 0 12px}
@@ -195,7 +196,7 @@ tr.wk-past td{opacity:.6}
         <a class="btn ghost" id="lnkVeto" href="#" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">Veto a film</a>
       </div>
     </div>
-    <p class="muted" style="font-size:13px;margin:6px 0 14px">One list and 3 picks per week. Each week's list and picks are drafts until <strong>midnight on the Monday before</strong> the week starts, then they lock. Theme films come from the locked list and the picks marked as theme. Films tick off once they're logged with the same title.</p>
+    <p class="muted" style="font-size:13px;margin:6px 0 14px">One list and 3 picks per week. Each week's list and picks stay drafts you can change <strong>until that week is over</strong> (midnight at the end of its Monday), then they lock. Theme films come from the locked list and the picks marked as theme. Films tick off once they're logged with the same title.</p>
     <div class="score" id="watchBox"></div>
   </section>
 
@@ -205,7 +206,7 @@ tr.wk-past td{opacity:.6}
       <h2 id="t-map" style="margin:0">Where we've been</h2>
       <a class="btn ghost" id="lnkCountry" href="#" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">Set a film's country</a>
     </div>
-    <p class="muted" style="font-size:13px;margin:6px 0 14px">Every country a film you've logged comes from. Countries come from Wikidata and update with the hourly Letterboxd sync. Co-productions count for every country. Just for fun: the map doesn't change any points.</p>
+    <p class="muted" style="font-size:13px;margin:6px 0 14px">A dot for every country a film you've logged comes from. Each film counts for one country: for a co-production, the country whose language the film is in, then the director's (so Salaam Bombay! is India). Countries come from Wikidata with the hourly Letterboxd sync. Just for fun: the map doesn't change any points.</p>
     <div id="mapBox"></div>
   </section>
 
@@ -263,14 +264,14 @@ tr.wk-past td{opacity:.6}
     <h3 id="h-watch">Watchlists, picks &amp; vetoes</h3>
     <details class="ht"><summary>Share a weekly watchlist</summary>
       <ol><li>On the <strong>Watchlists</strong> tab, tap <strong>“Share a weekly watchlist”</strong>.</li><li>Pick the <strong>week</strong>.</li><li>Under <strong>Theme films</strong>, list at least 2 films that fit that week's theme, one per line, with the year in brackets: <em>Jaws (1975)</em>.</li><li>Under <strong>Other films</strong>, list the rest of your plan for the week.</li><li>For Week 3, list 3+ films by the director your opponent picked for you. It shows on your card once they've chosen.</li><li>Submit. To change it, submit again for the same week: your latest list counts.</li></ol>
-      <p><strong>The lock:</strong> each week's list locks at <strong>midnight on the Monday before</strong> that week (Week 1: Mon 30 Nov). After that, changes don't count. Lists for later weeks stay open until their own lock.</p></details>
+      <p><strong>The lock:</strong> each week's list and picks lock <strong>when that week is over</strong>, at midnight at the end of its Monday (Week 2: Mon 14 Dec). Until then you can change them; after that, changes don't count.</p></details>
     <details class="ht"><summary>The readiness box</summary>
       <p>Your card shows a box for the next week that hasn't locked yet. It turns green (“Ready for week N”) once you have: enough films planned for the target (your list plus your opponent's 3 picks), 2+ theme films (theme picks count), your opponent's 3 picks, your Week 3 director (picked by your opponent), and films from all 5 decades for Week 4 (years in brackets). Until then it lists what's missing.</p></details>
     <details class="ht"><summary>Pick your opponent's 3 films each week</summary>
-      <ol><li>On the Watchlists tab, tap <strong>“Assign films”</strong>.</li><li>Pick the week and enter 3 films.</li><li>Tick any that fit that week's theme: they count as theme films for your opponent.</li><li><strong>Week 3 only:</strong> enter the director your opponent must deep-dive. They pick which of that director's films to watch.</li><li>Submit <strong>by Sunday night</strong> before the week. They lock with the lists at Monday midnight.</li></ol>
+      <ol><li>On the Watchlists tab, tap <strong>“Assign films”</strong>.</li><li>Pick the week and enter 3 films.</li><li>Tick any that fit that week's theme: they count as theme films for your opponent.</li><li><strong>Week 3 only:</strong> enter the director your opponent must deep-dive. They pick which of that director's films to watch.</li><li>Submit <strong>by Sunday night</strong> before the week, so your opponent can plan. You can still change them until the week is over, when they lock with the lists.</li></ol>
       <p>Across the month that's 12 picks. Your opponent must watch at least 9 by 28 Dec, or lose 3 points for each one short. The +1 for an assigned film is added by itself when they log it.</p></details>
     <details class="ht"><summary>Use your one veto</summary>
-      <ol><li>Tap <strong>“Veto a film”</strong> and type the title exactly as it appears in their picks. Do it <strong>before that week locks</strong> (Monday midnight).</li><li>You get <strong>one for the whole month</strong>, so save it.</li><li>The film shows as <strong>Vetoed</strong>. The picker then taps <strong>“Assign films”</strong> again, picks the same week and submits all 3 picks with the new one swapped in, also before the lock.</li></ol></details>
+      <ol><li>Tap <strong>“Veto a film”</strong> and type the title exactly as it appears in their picks. Do it <strong>before that week locks</strong> (midnight at the end of the week's Monday).</li><li>You get <strong>one for the whole month</strong>, so save it.</li><li>The film shows as <strong>Vetoed</strong>. The picker then taps <strong>“Assign films”</strong> again, picks the same week and submits all 3 picks with the new one swapped in, also before the lock.</li></ol></details>
 
     <h3 id="h-bonus">Bonuses &amp; power-ups</h3>
     <details class="ht"><summary>Claim a side quest</summary>
@@ -316,9 +317,9 @@ tr.wk-past td{opacity:.6}
 
     <h3 id="h-map">The world map</h3>
     <details class="ht"><summary>Read the map</summary>
-      <ul><li>Open the <strong>Map</strong> tab. A country is filled in when one of you has logged a film from it: <strong style="color:var(--p1)">purple</strong> for Sinjini, <strong style="color:var(--p2)">teal</strong> for Sankalp, <strong>striped</strong> when you both have. The darker the colour, the more films.</li><li>Tap a country to see its films and who watched them. Small places like Hong Kong and Singapore show as dots.</li><li>A film's country appears within about an hour of logging it on Letterboxd. Co-productions count for every country.</li><li>Handy for Week 2's World Tour and the “brand-new country for both” side quest. The map itself doesn't change any points.</li></ul></details>
+      <ul><li>Open the <strong>Map</strong> tab. Each country you've logged a film from gets a dot: <strong style="color:var(--p1)">purple</strong> for Sinjini, <strong style="color:var(--p2)">teal</strong> for Sankalp, two dots side by side when you've both been there. The bigger the dot, the more films.</li><li>Tap a dot to see that country's films and who watched them.</li><li>A film's country appears within about an hour of logging it on Letterboxd. Each film counts for <strong>one country</strong>. For a co-production, that's the country whose language the film is in, then the director's: Salaam Bombay! (India, France, UK) counts for India.</li><li>Handy for Week 2's World Tour and the “brand-new country for both” side quest. The map itself doesn't change any points.</li></ul></details>
     <details class="ht"><summary>Fix a missing or wrong country</summary>
-      <ol><li>New or rare films may show under <strong>Country unknown</strong>, because Wikidata doesn't know them yet.</li><li>On the Map tab, tap <strong>“Set a film's country”</strong>.</li><li>Enter the film's title as it shows in the Film log (or its Letterboxd link) and the country. For a co-production, list them all, separated by commas.</li><li>Submit. Either of you can do it, for any film. The latest one counts.</li></ol></details>
+      <ol><li>New or rare films may show under <strong>Country unknown</strong>, because Wikidata doesn't know them yet.</li><li>On the Map tab, tap <strong>“Set a film's country”</strong>.</li><li>Enter the film's title as it shows in the Film log (or its Letterboxd link) and <strong>one country</strong>. Use it too if a co-production landed on the wrong country.</li><li>Submit. Either of you can do it, for any film. The latest one counts.</li></ol></details>
 
     <h3 id="h-phone">On your phone</h3>
     <details class="ht"><summary>Add the site to your home screen</summary>
@@ -373,7 +374,7 @@ tr.wk-past td{opacity:.6}
       <tr><td>Players</td><td>Sinjini vs Sankalp</td></tr>
       <tr><td>Monthly goal</td><td>25 films each: 7 in week 1, then 6, 6 and 6</td></tr>
       <tr><td>Weekly target</td><td>The target is also the minimum: 7, 6, 6, 6. Checked every Monday at midnight. Every film short costs ₹200</td></tr>
-      <tr><td>Weekly plan</td><td>Each week you share a watchlist, and your opponent picks 3 films for you. Both lock at midnight on the Monday before the week starts</td></tr>
+      <tr><td>Weekly plan</td><td>Each week you share a watchlist, and your opponent picks 3 films for you. Both can be changed until the week is over, then lock at midnight at the end of its Monday</td></tr>
       <tr><td>Logging</td><td>Log every film in your Letterboxd diary, with the date you watched it. This site reads both diaries every hour and does all the counting</td></tr>
       <tr><td>Winner</td><td>Highest final score on 28 Dec at 11:59 pm</td></tr>
     </table></div>
@@ -393,7 +394,7 @@ tr.wk-past td{opacity:.6}
 
     <h3 id="r-themes">Weekly themes</h3>
     <p>At least 2 films each week must fit that week's theme. The rest are free picks.</p>
-    <p><strong>What counts as a theme film:</strong> a film listed as a <strong>theme film on that week's locked watchlist</strong>, or one of your opponent's picks they <strong>marked as fitting the theme</strong>, watched that week. Each week's list is a draft until <strong>midnight on the Monday before</strong>, then it locks. The site checks this by itself and marks theme films “Theme ✓”.</p>
+    <p><strong>What counts as a theme film:</strong> a film listed as a <strong>theme film on that week's locked watchlist</strong>, or one of your opponent's picks they <strong>marked as fitting the theme</strong>, watched that week. Each week's list is a draft until <strong>the week is over</strong> (midnight at the end of its Monday), then it locks. The site checks this by itself and marks theme films “Theme ✓”.</p>
     <div class="card scroll"><table class="tbl">
       <tr><th>Week</th><th>Theme</th><th>Films</th><th>The rule</th></tr>
       <tr><td>1 · 1–7 Dec</td><td><strong>The Comeback</strong></td><td>7</td><td>Directors you used to love but stopped following</td></tr>
@@ -480,7 +481,7 @@ tr.wk-past td{opacity:.6}
       <li>List at least <strong>2 theme films</strong>, with years in brackets, like <em>Jaws (1975)</em>, plus your other films.</li>
       <li>Together with your opponent's 3 picks, plan enough for the week's target: <strong>7 for Week 1, 6 after that</strong>. A spare or two helps when a film isn't available.</li>
       <li><strong>Week 3:</strong> your opponent picks your director. List 3+ of that director's films as your theme films.</li>
-      <li>Change it as often as you like. Your latest list for the week counts once it locks at <strong>midnight on the Monday before</strong>.</li>
+      <li>Change it as often as you like. Your latest list for the week counts once it locks <strong>when the week is over</strong> (midnight at the end of its Monday).</li>
       <li>The <strong>readiness box</strong> on your card turns green once that week is covered.</li>
     </ul>
 
@@ -525,15 +526,15 @@ tr.wk-past td{opacity:.6}
     <div class="card scroll"><table class="tbl">
       <tr><th>Day</th><th>What happens</th></tr>
       <tr><td>Sunday</td><td>Send your opponent next week's 3 picks.</td></tr>
-      <tr><td>Monday</td><td>Veto if needed and replace. Share next week's watchlist. <strong>Midnight:</strong> this week ends and is checked, and next week's lists and picks lock.</td></tr>
+      <tr><td>Monday</td><td>Veto if needed and replace. Share next week's watchlist. <strong>Midnight:</strong> this week ends, is checked, and its lists and picks lock.</td></tr>
       <tr><td>Wednesday</td><td>Pay any fine for the week just ended by 11:59 pm, with the “Pay the pot” form.</td></tr>
     </table></div>
     <div class="card scroll" style="margin-top:12px"><table class="tbl">
-      <tr><th>Week</th><th>Picks by</th><th>Lists and picks lock</th><th>Week ends</th><th>Pay fines by</th></tr>
-      <tr><td>1</td><td>Sun 29 Nov</td><td>Mon 30 Nov, midnight</td><td>Mon 7 Dec, midnight</td><td>Wed 9 Dec</td></tr>
-      <tr><td>2</td><td>Sun 6 Dec</td><td>Mon 7 Dec, midnight</td><td>Mon 14 Dec, midnight</td><td>Wed 16 Dec</td></tr>
-      <tr><td>3</td><td>Sun 13 Dec</td><td>Mon 14 Dec, midnight</td><td>Mon 21 Dec, midnight</td><td>Wed 23 Dec</td></tr>
-      <tr><td>4</td><td>Sun 20 Dec</td><td>Mon 21 Dec, midnight</td><td>Mon 28 Dec, midnight</td><td>Wed 30 Dec</td></tr>
+      <tr><th>Week</th><th>Picks by</th><th>Week ends · lists and picks lock</th><th>Pay fines by</th></tr>
+      <tr><td>1</td><td>Sun 29 Nov</td><td>Mon 7 Dec, midnight</td><td>Wed 9 Dec</td></tr>
+      <tr><td>2</td><td>Sun 6 Dec</td><td>Mon 14 Dec, midnight</td><td>Wed 16 Dec</td></tr>
+      <tr><td>3</td><td>Sun 13 Dec</td><td>Mon 21 Dec, midnight</td><td>Wed 23 Dec</td></tr>
+      <tr><td>4</td><td>Sun 20 Dec</td><td>Mon 28 Dec, midnight</td><td>Wed 30 Dec</td></tr>
     </table></div>
 
     <h3 id="r-kickoff">Fair play</h3>

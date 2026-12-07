@@ -111,7 +111,9 @@ print(f"Read {ok} of {len(users)} feeds; {len(entries)} December entries stored.
 
 # ---------- Countries for the world map (just for fun, no points) ----------
 # Looks up each film's country of origin on Wikidata by its TMDB id. Free, no key.
-# Results go to data/countries.json; films Wikidata doesn't know yet are retried daily.
+# Each film gets ONE main country ("primary"). For co-productions it's the country whose
+# official language the film is in (Salaam Bombay! -> India, for Hindi), then the
+# director's country. Results go to data/countries.json; unknown films are retried daily.
 COUNTRIES = "data/countries.json"
 # Countries that no longer exist -> today's country, so they land on the map
 HISTORIC = {"Q15180": ("RUS", "Soviet Union"), "Q713750": ("DEU", "West Germany"), "Q16957": ("DEU", "East Germany"),
@@ -123,17 +125,20 @@ def lookup_countries():
     known = json.load(open(COUNTRIES, encoding="utf-8")) if os.path.exists(COUNTRIES) else {}
     today = now[:10]
     ids = sorted({e.get("tmdbId") for e in entries.values() if e.get("tmdbId")})
-    todo = [i for i in ids if i not in known or (not known[i].get("countries") and known[i].get("checked") != today)]
+    todo = [i for i in ids if i not in known or known[i].get("v") != 2
+            or (not known[i].get("countries") and known[i].get("checked") != today)]
     if not todo:
         return
     for start in range(0, len(todo), 50):
         batch = todo[start:start + 50]
-        q = """SELECT ?tmdb ?c ?iso ?label WHERE {
+        q = """SELECT ?tmdb ?c ?iso ?label (COUNT(DISTINCT ?lang) AS ?langs) (COUNT(DISTINCT ?dir) AS ?dirs) WHERE {
   VALUES ?tmdb { %s }
   ?film wdt:P4947 ?tmdb ; wdt:P495 ?c .
   OPTIONAL { ?c wdt:P298 ?iso . }
   OPTIONAL { ?c rdfs:label ?label . FILTER(LANG(?label) = "en") }
-}""" % " ".join('"%s"' % i for i in batch if i.isdigit())
+  OPTIONAL { ?film wdt:P364 ?lang . ?c wdt:P37 ?lang . }
+  OPTIONAL { ?film wdt:P57 ?dir . ?dir wdt:P27 ?c . }
+} GROUP BY ?tmdb ?c ?iso ?label""" % " ".join('"%s"' % i for i in batch if i.isdigit())
         url = "https://query.wikidata.org/sparql?format=json&query=" + urllib.parse.quote(q)
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "movie-challenge-sync/1.0 (github.com/JKP1008shine/movie-challenge)",
@@ -153,11 +158,17 @@ def lookup_countries():
                 code, name = HISTORIC[qid][0], name or HISTORIC[qid][1]
             if not code:
                 continue
+            score = 2 * int(row.get("langs", {}).get("value", "0")) + int(row.get("dirs", {}).get("value", "0"))
             lst = found.setdefault(tid, [])
-            if all(x["code"] != code for x in lst):
-                lst.append({"code": code, "name": name})
+            same = [x for x in lst if x["code"] == code]
+            if same:
+                same[0]["score"] = max(same[0]["score"], score)
+            else:
+                lst.append({"code": code, "name": name, "score": score})
         for tid in batch:
-            known[tid] = {"countries": found.get(tid, []), "checked": today}
+            lst = sorted(found.get(tid, []), key=lambda x: (-x["score"], x["name"]))
+            known[tid] = {"countries": [{"code": x["code"], "name": x["name"]} for x in lst],
+                          "primary": lst[0]["code"] if lst else "", "checked": today, "v": 2}
     with open(COUNTRIES, "w", encoding="utf-8") as f:
         json.dump(known, f, ensure_ascii=False, indent=1, sort_keys=True)
     print(f"Countries: {sum(1 for v in known.values() if v['countries'])} of {len(known)} films found on Wikidata.")

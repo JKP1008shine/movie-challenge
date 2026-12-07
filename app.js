@@ -19,9 +19,9 @@
     { id: "together", match: "debated together", label: "Watched + debated together", pts: 2 },
     { id: "convert", match: "converted a friend", label: "Converted a friend", pts: 2 }
   ];
-  // Agreed one-off extensions (IST). Keep in step with LOCKS in scripts/lock_watchlists.py.
-  var LOCK_OVERRIDE = { 1: "2026-12-08T01:00:00+05:30" };
-  function lockAt(i) { return new Date(LOCK_OVERRIDE[i] || (WEEKS[i].start + "T00:00:00+05:30")); }
+  // Each week's list and picks lock when the week is over: midnight at the end of its last day (IST).
+  // Keep in step with LOCKS in scripts/lock_watchlists.py.
+  function lockAt(i) { var x = new Date(WEEKS[i].end + "T00:00:00+05:30"); x.setUTCDate(x.getUTCDate() + 1); return x; }
   function isLocked(i) { return new Date() >= lockAt(i); }
   var S = { films: [], bonuses: [], spots: [], ignored: 0, filter: "all", loaded: false, error: "", updated: null };
 
@@ -138,6 +138,7 @@
     var arr = kind === "lists" ? S.lists : S.picks, parse = kind === "lists" ? parseListSec : parsePicksSec;
     if (!isLocked(i)) { var d = latestFor(arr, key, i, false); return d ? Object.assign({ state: "draft" }, d) : null; }
     var snap = S.locks && S.locks.weeks && S.locks.weeks[String(i + 1)];
+    if (snap && snap.lockedAt && new Date(snap.lockedAt) < lockAt(i)) snap = null;  // taken too early: wait for the real lock
     if (snap) {
       var e = snap[kind] && snap[kind][p.github];
       if (!e) return { state: "locked", none: true, items: [], films: [], week: i };
@@ -390,10 +391,7 @@
   }
   // Week 3: the director is chosen by the opponent, sent with their Week 3 picks.
   function directorFor(key) { var opp = oppOf(key); var pk = opp ? effective("picks", opp.key, 2) : null; return pk && pk.director ? pk.director : ""; }
-  function lockLabel(i) {
-    if (LOCK_OVERRIDE[i]) { var t = lockAt(i), h = t.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }); return h + " (extended)"; }
-    var d = addDays(WEEKS[i].start, -1); return "Mon " + fmtDate(d) + ", midnight";
-  }
+  function lockLabel(i) { return "Mon " + fmtDate(WEEKS[i].end) + ", midnight"; }
   function renderWatch() {
     var box = $("watchBox"); clear(box);
     var t = todayStr(), cur = weekIndex(t);
@@ -676,9 +674,12 @@
         if (slug && f.url && String(f.url).toLowerCase().indexOf("/film/" + slug + "/") >= 0) fix = x;
       } else if (sameFilm(x.film, f.title)) fix = x;
     }
-    if (fix) return fix.names.map(function (n) { var c = codeForName(n); return { code: c || "?" + norm(n), name: c ? countryIndex().names[c] : n }; });
+    // One country per film: the first one named in a fix, else the main country from Wikidata
+    if (fix && fix.names.length) { var n0 = fix.names[0], c0 = codeForName(n0); return [{ code: c0 || "?" + norm(n0), name: c0 ? countryIndex().names[c0] : n0 }]; }
     var w = f.tmdb && S.ctry ? S.ctry[f.tmdb] : null;
-    return w && w.countries ? w.countries.map(function (c) { return { code: c.code, name: countryIndex().names[c.code] || c.name || c.code }; }) : [];
+    if (!w || !w.countries || !w.countries.length) return [];
+    var code = w.primary || w.countries[0].code, hit = w.countries.filter(function (c) { return c.code === code; })[0] || w.countries[0];
+    return [{ code: hit.code, name: countryIndex().names[hit.code] || hit.name || hit.code }];
   }
   function mapData() {
     var by = {}, unknown = [], seen = {};
@@ -708,22 +709,22 @@
       el("div", { cls: "stat" }, [el("b", { text: String(Object.keys(by).length) }), el("span", { text: "Countries in total" })])])));
 
     var W = S.world.w, H = S.world.h, sc = W / 360;
-    var fillFor = function (o) {
-      var a = p1 && (o.films[p1.key] || []).length, b = p2 && (o.films[p2.key] || []).length;
-      return a && b ? "url(#mapBoth)" : (a ? "var(--p1)" : "var(--p2)");
-    };
-    var opFor = function (o) { var n = 0; for (var k in o.films) n += o.films[k].length; return n >= 3 ? 1 : (n === 2 ? 0.78 : 0.55); };
-    var svg = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="World map of the countries your films come from"><defs>' +
-      '<pattern id="mapBoth" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="8" style="fill:var(--p1)"/><rect x="4" width="4" height="8" style="fill:var(--p2)"/></pattern></defs>';
+    function countOf(o, k) { return k && o.films[k] ? o.films[k].length : 0; }
+    function rad(n) { return 6 + 2 * (Math.min(n, 5) - 1); }
+    var pos = {}; S.world.countries.forEach(function (c) { if (c.c) pos[c.id] = c.c; });
+    Object.keys(MICRO).forEach(function (k) { pos[k] = [(MICRO[k][1] + 180) * sc, (84 - MICRO[k][2]) * sc]; });
+    var svg = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="World map with a dot for each country your films come from">';
     S.world.countries.forEach(function (c) {
-      var o = by[c.id];
-      svg += '<path data-id="' + c.id + '" d="' + c.d + '" class="' + (o ? "has" : "none") + (S.mapSel === c.id ? " sel" : "") + '"' +
-        (o ? ' style="fill:' + fillFor(o) + ";fill-opacity:" + opFor(o) + '"' : "") + "></path>";
+      svg += '<path data-id="' + c.id + '" d="' + c.d + '" class="none' + (by[c.id] ? " has" : "") + (S.mapSel === c.id ? " sel" : "") + '"></path>';
     });
-    Object.keys(MICRO).forEach(function (k) {
-      var o = by[k]; if (!o) return;
-      var m = MICRO[k], x = (m[1] + 180) * sc, y = (84 - m[2]) * sc;
-      svg += '<circle data-id="' + k + '" cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="5" class="has' + (S.mapSel === k ? " sel" : "") + '" style="fill:' + fillFor(o) + '"></circle>';
+    // one dot per player per country; side by side when you've both been there; bigger = more films
+    Object.keys(by).forEach(function (code) {
+      var o = by[code], at = pos[code]; if (!at) return;
+      var a = countOf(o, p1 && p1.key), b = countOf(o, p2 && p2.key), sel = S.mapSel === code ? " sel" : "";
+      function dot(x, n, cls) { return '<circle data-id="' + code + '" cx="' + x.toFixed(1) + '" cy="' + at[1].toFixed(1) + '" r="' + rad(n).toFixed(1) + '" class="dot' + sel + '" style="fill:var(--' + cls + ')"></circle>'; }
+      if (a && b) svg += dot(at[0] - rad(a) * 0.85, a, "p1") + dot(at[0] + rad(b) * 0.85, b, "p2");
+      else if (a) svg += dot(at[0], a, "p1");
+      else if (b) svg += dot(at[0], b, "p2");
     });
     svg += "</svg>";
     var wrap = el("div", { cls: "map-wrap" }); wrap.innerHTML = svg;
@@ -738,9 +739,8 @@
       S.mapSel = S.mapSel === n.getAttribute("data-id") ? null : n.getAttribute("data-id"); renderMap();
     });
     box.appendChild(wrap);
-    box.appendChild(el("div", { cls: "map-legend" }, PLAYERS.map(function (p) { return el("span", null, [el("i", { style: "background:var(--" + p.cls + ")" }), p.name]); })
-      .concat([el("span", null, [el("i", { style: "background:repeating-linear-gradient(45deg,var(--p1) 0 3px,var(--p2) 3px 6px)" }), "Both"]),
-        el("span", { text: "Darker = more films · tap a country" })])));
+    box.appendChild(el("div", { cls: "map-legend" }, PLAYERS.map(function (p) { return el("span", null, [el("i", { style: "background:var(--" + p.cls + ");border-radius:50%" }), p.name]); })
+      .concat([el("span", { text: "Two dots = you've both been there · bigger dot = more films · tap a dot" })])));
 
     var detail = el("div", { cls: "map-detail" });
     var sel = S.mapSel && by[S.mapSel];

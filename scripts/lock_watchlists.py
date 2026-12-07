@@ -1,21 +1,21 @@
-"""Locks each week's watchlists and picks when that week starts.
+"""Locks each week's watchlists and picks when that week is over.
 
-Weeks start at 12:00 am IST on Tuesday (Monday midnight). For every week whose
-start has passed and that isn't locked yet, this saves each player's latest
+Each week locks once it's over: at midnight IST at the end of its last day
+(Monday). For every week whose lock time has passed and that isn't locked yet, this saves each player's latest
 watchlist and picks for that week (submitted before the lock) into
-locked/locks.json. A week, once locked, is never rewritten, unless it was locked before an
-agreed extension of its lock time ended.
+locked/locks.json. A week, once locked, is never rewritten, unless it was locked before
+its lock time (as when the lock times moved).
 
 Run by the "Lock watchlists" and "Sync Letterboxd" GitHub Actions.
 """
 import json, os, re, sys, urllib.request
 from datetime import datetime, timezone
 
-LOCKS = {  # week -> lock time (12:00 am IST on the week's first day)
-    "1": datetime(2026, 11, 30, 18, 30, tzinfo=timezone.utc),
-    "2": datetime(2026, 12, 7, 19, 30, tzinfo=timezone.utc),  # extended to 1:00 am IST 8 Dec, agreed by both
-    "3": datetime(2026, 12, 14, 18, 30, tzinfo=timezone.utc),
-    "4": datetime(2026, 12, 21, 18, 30, tzinfo=timezone.utc),
+LOCKS = {  # week -> lock time: midnight IST at the end of the week's last day (Monday)
+    "1": datetime(2026, 12, 7, 18, 30, tzinfo=timezone.utc),
+    "2": datetime(2026, 12, 14, 18, 30, tzinfo=timezone.utc),
+    "3": datetime(2026, 12, 21, 18, 30, tzinfo=timezone.utc),
+    "4": datetime(2026, 12, 28, 18, 30, tzinfo=timezone.utc),
 }
 OUT = "locked/locks.json"
 REPO = os.environ["GITHUB_REPOSITORY"]
