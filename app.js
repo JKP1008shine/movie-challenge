@@ -179,12 +179,19 @@
   // and small spelling slips are allowed on longer titles ("Salam Bombay" = "Salaam Bombay!").
   function titleVariants(t) {
     var raw = String(t || "").replace(/\s+(?:-|–|—)?\s*(?:directed by|dir\.?|by)\s+.*$/i, "");
-    var out = [], main = raw.replace(/\([^)]*\)|\[[^\]]*\]/g, " ");
-    out.push(norm(main));
-    (raw.match(/\(([^)]*)\)/g) || []).forEach(function (m) {
-      m.slice(1, -1).split(/[,/;]/).forEach(function (part) { var n = norm(part.replace(/\b(19|20)\d{2}\b/g, "")); if (n && !/^\d+$/.test(n)) out.push(n); });
+    var bases = [raw];
+    var yr = raw.match(/^(.*?[\(\[][^\)\]]*\b(?:19|20)\d{2}\b[^\)\]]*[\)\]])/);
+    if (yr) bases.push(yr[1]);                       // "Salam Bombay (1988), Mira Nair" -> drop what follows the year
+    var dash = raw.split(/\s+[-–—]\s+/)[0];
+    if (dash !== raw) bases.push(dash);              // "Tramps (2016) - Week 1"
+    var out = [];
+    bases.forEach(function (base) {
+      out.push(norm(base.replace(/\([^)]*\)|\[[^\]]*\]/g, " ")));
+      (base.match(/\(([^)]*)\)/g) || []).forEach(function (m) {
+        m.slice(1, -1).split(/[,/;]/).forEach(function (part) { var n = norm(part.replace(/\b(19|20)\d{2}\b/g, "")); if (n && !/^\d+$/.test(n)) out.push(n); });
+      });
     });
-    return out.filter(Boolean);
+    return out.filter(function (x, i) { return x && out.indexOf(x) === i; });
   }
   function editDistance(a, b) {
     if (Math.abs(a.length - b.length) > 2) return 3;
