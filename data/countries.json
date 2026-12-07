@@ -10,7 +10,10 @@
     "code": "USA",
     "name": "United States"
    }
-  ]
+  ],
+  "primary": "JPN",
+  "v": 3,
+  "wiki": ""
  },
  "1483525": {
   "checked": "2026-12-07",
@@ -19,7 +22,10 @@
     "code": "KOR",
     "name": "South Korea"
    }
-  ]
+  ],
+  "primary": "KOR",
+  "v": 3,
+  "wiki": ""
  },
  "1765072": {
   "checked": "2026-12-07",
@@ -28,7 +34,10 @@
     "code": "USA",
     "name": "United States"
    }
-  ]
+  ],
+  "primary": "USA",
+  "v": 3,
+  "wiki": ""
  },
  "2056": {
   "checked": "2026-12-07",
@@ -37,7 +46,10 @@
     "code": "USA",
     "name": "United States"
    }
-  ]
+  ],
+  "primary": "USA",
+  "v": 3,
+  "wiki": ""
  },
  "423447": {
   "checked": "2026-12-07",
@@ -46,11 +58,18 @@
     "code": "IND",
     "name": "India"
    }
-  ]
+  ],
+  "primary": "IND",
+  "v": 3,
+  "wiki": ""
  },
  "45129": {
   "checked": "2026-12-07",
   "countries": [
+   {
+    "code": "IND",
+    "name": "India"
+   },
    {
     "code": "FRA",
     "name": "France"
@@ -58,12 +77,11 @@
    {
     "code": "GBR",
     "name": "United Kingdom"
-   },
-   {
-    "code": "IND",
-    "name": "India"
    }
-  ]
+  ],
+  "primary": "IND",
+  "v": 3,
+  "wiki": ""
  },
  "45316": {
   "checked": "2026-12-07",
@@ -72,7 +90,10 @@
     "code": "IND",
     "name": "India"
    }
-  ]
+  ],
+  "primary": "IND",
+  "v": 3,
+  "wiki": ""
  },
  "680": {
   "checked": "2026-12-07",
@@ -81,7 +102,10 @@
     "code": "USA",
     "name": "United States"
    }
-  ]
+  ],
+  "primary": "USA",
+  "v": 3,
+  "wiki": ""
  },
  "79731": {
   "checked": "2026-12-07",
@@ -90,6 +114,9 @@
     "code": "IND",
     "name": "India"
    }
-  ]
+  ],
+  "primary": "IND",
+  "v": 3,
+  "wiki": ""
  }
 }
