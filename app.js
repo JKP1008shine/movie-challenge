@@ -44,7 +44,7 @@
   function showTab() {
     var h = (location.hash || "#tracker").slice(1);
     var t = h.indexOf("r-") === 0 ? "rules" : (h.indexOf("h-") === 0 ? "howto" : h);
-    if (["tracker", "watch", "howto", "rules", "pamphlet"].indexOf(t) < 0) t = "tracker";
+    if (["tracker", "watch", "map", "howto", "rules", "pamphlet"].indexOf(t) < 0) t = "tracker";
     document.querySelectorAll(".tabs a").forEach(function (a) { if (a.dataset.tab === t) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     document.querySelectorAll("section.view").forEach(function (s) { s.classList.toggle("on", s.id === "v-" + t); });
     if (h.indexOf("r-") === 0 || h.indexOf("h-") === 0) { var tg = $(h); if (tg) tg.scrollIntoView(); }
@@ -56,6 +56,7 @@
   $("lnkFilm").href = base + "log-film.yml";
   $("lnkBonus").href = base + "bonus.yml";
   $("lnkSpot").href = base + "spot-check.yml";
+  $("lnkCountry").href = base + "country.yml";
   $("lnkPay").href = base + "payment.yml";
   $("lnkViol").href = base + "violation.yml";
   $("lnkList").href = base + "watchlist.yml";
@@ -102,7 +103,7 @@
         title: e.title || "Untitled", year: isNaN(y) ? null : y, date: e.watchedDate, insta: ig,
         proof: "Letterboxd",
         note: rev.replace(ig, "").replace(/#short\b/ig, "").trim(),
-        rewatch: !!e.rewatch, short: /#short\b/i.test(rev), review: false,
+        rewatch: !!e.rewatch, short: /#short\b/i.test(rev), review: false, tmdb: String(e.tmdbId || ""),
         late: late, removed: !!e.removed,
         edited: (e.changes || []).some(function (c) { return c.field !== "removed"; }) });
     });
@@ -218,7 +219,7 @@
     return false;
   }
   function classify(issues) {
-    var films = [], bonuses = [], spots = [], payments = [], violations = [], lists = [], picks = [], vetoes = [], ignored = 0;
+    var films = [], bonuses = [], spots = [], payments = [], violations = [], lists = [], picks = [], vetoes = [], countryFixes = [], ignored = 0;
     issues.forEach(function (is) {
       if (is.pull_request) return;
       var player = playerOf(is.user && is.user.login);
@@ -226,10 +227,13 @@
       var base = { num: is.number, url: is.html_url, player: player, at: is.created_at || "" };
       var isFilm = "movie" in sec, isBonus = "what are you claiming?" in sec, isPay = "amount paid (₹)" in sec, isViol = "what's the violation?" in sec;
       var isSpot = !isViol && ("film issue number" in sec || "film id" in sec);
-      var isList = "theme films" in sec, isPicks = "pick 1" in sec, isVeto = "film you're vetoing" in sec;
-      if (!isFilm && !isBonus && !isSpot && !isPay && !isViol && !isList && !isPicks && !isVeto) return;
+      var isList = "theme films" in sec, isPicks = "pick 1" in sec, isVeto = "film you're vetoing" in sec, isCountry = "country of origin" in sec;
+      if (!isFilm && !isBonus && !isSpot && !isPay && !isViol && !isList && !isPicks && !isVeto && !isCountry) return;
       if (!player) { ignored++; return; }
-      if (isFilm) {
+      if (isCountry) {
+        countryFixes.push(Object.assign(base, { film: String(sec["film for the map"] || "").trim().slice(0, 200),
+          names: String(sec["country of origin"] || "").split(/,|;|\/|\band\b|&/i).map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 8) }));
+      } else if (isFilm) {
         var flags = sec["extras"] || "";
         var y = parseInt(sec["year of release"], 10);
         films.push(Object.assign(base, {
@@ -297,6 +301,8 @@
       var pl = pickCache[f.player] || (pickCache[f.player] = picksFor(f.player));
       f.assigned = pl.some(function (pk) { return !pk.vetoed && sameFilm(pk.title, f.title); });
     });
+    countryFixes.sort(function (a, b) { return a.at.localeCompare(b.at); });
+    S.countryFixes = countryFixes;
     S.films = films; S.bonuses = bonuses; S.spots = spots; S.payments = payments; S.violations = violations; S.ignored = ignored; S.spotUsed = used;
   }
 
@@ -358,7 +364,7 @@
   }
 
   /* ---------- render ---------- */
-  function render() { renderStatus(); renderScore(); renderWeeks(); renderPot(); renderExtras(); renderLog(); renderWatch(); }
+  function render() { renderStatus(); renderScore(); renderWeeks(); renderPot(); renderExtras(); renderLog(); renderWatch(); renderMap(); }
   function yearOf(t) { var m = String(t || "").match(/\b(19\d{2}|20\d{2})\b/); return m ? parseInt(m[1], 10) : null; }
   // What's missing from a player's plan for week i (their list + the picks made for them).
   function readinessWeek(key, i) {
@@ -588,6 +594,139 @@
   }
   $("filters").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; S.filter = b.dataset.f; this.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); }); renderLog(); });
 
+
+  /* ---------- world map (just for fun, no points) ---------- */
+  var MICRO = { HKG: ["Hong Kong", 114.17, 22.32], SGP: ["Singapore", 103.82, 1.35], MAC: ["Macau", 113.54, 22.19], BHR: ["Bahrain", 50.56, 26.07],
+    MCO: ["Monaco", 7.42, 43.74], LIE: ["Liechtenstein", 9.55, 47.16], AND: ["Andorra", 1.52, 42.51], SMR: ["San Marino", 12.46, 43.94],
+    VAT: ["Vatican City", 12.45, 41.9], MDV: ["Maldives", 73.22, 3.2], MUS: ["Mauritius", 57.55, -20.35], BRB: ["Barbados", -59.54, 13.19] };
+  var ALIAS = { "usa": "USA", "us": "USA", "u s": "USA", "u s a": "USA", "america": "USA", "united states of america": "USA",
+    "uk": "GBR", "u k": "GBR", "britain": "GBR", "great britain": "GBR", "england": "GBR", "scotland": "GBR", "wales": "GBR", "northern ireland": "GBR",
+    "korea": "KOR", "south korea": "KOR", "republic of korea": "KOR", "north korea": "PRK", "czech republic": "CZE", "czechoslovakia": "CZE",
+    "ussr": "RUS", "soviet union": "RUS", "west germany": "DEU", "east germany": "DEU", "holland": "NLD", "the netherlands": "NLD", "uae": "ARE",
+    "drc": "COD", "congo": "COG", "ivory coast": "CIV", "persia": "IRN", "burma": "MMR", "yugoslavia": "SRB", "turkiye": "TUR", "viet nam": "VNM",
+    "bosnia": "BIH", "macao": "MAC", "hongkong": "HKG", "palestine": "PSE", "people s republic of china": "CHN", "prc": "CHN", "republic of china": "TWN",
+    "russian federation": "RUS", "macedonia": "MKD", "swaziland": "SWZ", "eswatini": "SWZ", "east timor": "TLS", "timor leste": "TLS" };
+  function countryIndex() {
+    if (S.ctryIdx && S.ctryIdx.ready) return S.ctryIdx;
+    var idx = {}, names = {};
+    (S.world ? S.world.countries : []).forEach(function (c) { idx[norm(c.n)] = c.id; names[c.id] = c.n; });
+    Object.keys(MICRO).forEach(function (k) { idx[norm(MICRO[k][0])] = k; names[k] = MICRO[k][0]; });
+    Object.keys(ALIAS).forEach(function (k) { idx[k] = ALIAS[k]; });
+    return (S.ctryIdx = { idx: idx, names: names, ready: !!S.world });
+  }
+  function codeForName(n) { var ci = countryIndex(); var k = norm(n); return ci.idx[k] || ci.idx[k.replace(/^republic of /, "")] || null; }
+  function filmCountries(f) {
+    // a "Set a film's country" entry wins; otherwise Wikidata via the film's TMDB id
+    var fixes = S.countryFixes || [], fix = null;
+    for (var i = fixes.length - 1; i >= 0 && !fix; i--) {
+      var x = fixes[i], link = x.film.toLowerCase().replace(/\/+$/, "");
+      if (link.indexOf("letterboxd.com/") >= 0) {
+        var slug = (link.match(/\/film\/([^\/]+)/) || [])[1];
+        if (slug && f.url && String(f.url).toLowerCase().indexOf("/film/" + slug + "/") >= 0) fix = x;
+      } else if (sameFilm(x.film, f.title)) fix = x;
+    }
+    if (fix) return fix.names.map(function (n) { var c = codeForName(n); return { code: c || "?" + norm(n), name: c ? countryIndex().names[c] : n }; });
+    var w = f.tmdb && S.ctry ? S.ctry[f.tmdb] : null;
+    return w && w.countries ? w.countries.map(function (c) { return { code: c.code, name: countryIndex().names[c.code] || c.name || c.code }; }) : [];
+  }
+  function mapData() {
+    var by = {}, unknown = [], seen = {};
+    S.films.forEach(function (f) {
+      if (f.removed || f.copied) return;
+      var key = f.player + "|" + norm(f.title);
+      if (seen[key]) return; seen[key] = true;
+      var cs = filmCountries(f);
+      if (!cs.length) { unknown.push(f); return; }
+      cs.forEach(function (c) {
+        var o = by[c.code] || (by[c.code] = { code: c.code, name: c.name, films: {} });
+        (o.films[f.player] = o.films[f.player] || []).push(f);
+      });
+    });
+    return { by: by, unknown: unknown };
+  }
+  function renderMap() {
+    var box = $("mapBox"); if (!box) return;
+    clear(box);
+    if (!S.world) { box.appendChild(el("p", { cls: "muted", text: S.loaded ? "Loading the map…" : "Loading…" })); return; }
+    var md = mapData(), by = md.by, p1 = PLAYERS[0], p2 = PLAYERS[1];
+    function cnt(k) { return Object.keys(by).filter(function (c) { return (by[c].films[k] || []).length; }).length; }
+    var both = Object.keys(by).filter(function (c) { return p1 && p2 && (by[c].films[p1.key] || []).length && (by[c].films[p2.key] || []).length; }).length;
+    box.appendChild(el("div", { cls: "map-stats" }, PLAYERS.map(function (p) {
+      return el("div", { cls: "stat " + p.cls }, [el("b", { cls: "pname", style: "color:var(--" + p.cls + ")", text: String(cnt(p.key)) }), el("span", { text: p.name + "'s countries" })]);
+    }).concat([el("div", { cls: "stat" }, [el("b", { text: String(both) }), el("span", { text: "Countries you share" })]),
+      el("div", { cls: "stat" }, [el("b", { text: String(Object.keys(by).length) }), el("span", { text: "Countries in total" })])])));
+
+    var W = S.world.w, H = S.world.h, sc = W / 360;
+    var fillFor = function (o) {
+      var a = p1 && (o.films[p1.key] || []).length, b = p2 && (o.films[p2.key] || []).length;
+      return a && b ? "url(#mapBoth)" : (a ? "var(--p1)" : "var(--p2)");
+    };
+    var opFor = function (o) { var n = 0; for (var k in o.films) n += o.films[k].length; return n >= 3 ? 1 : (n === 2 ? 0.78 : 0.55); };
+    var svg = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="World map of the countries your films come from"><defs>' +
+      '<pattern id="mapBoth" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="8" style="fill:var(--p1)"/><rect x="4" width="4" height="8" style="fill:var(--p2)"/></pattern></defs>';
+    S.world.countries.forEach(function (c) {
+      var o = by[c.id];
+      svg += '<path data-id="' + c.id + '" d="' + c.d + '" class="' + (o ? "has" : "none") + (S.mapSel === c.id ? " sel" : "") + '"' +
+        (o ? ' style="fill:' + fillFor(o) + ";fill-opacity:" + opFor(o) + '"' : "") + "></path>";
+    });
+    Object.keys(MICRO).forEach(function (k) {
+      var o = by[k]; if (!o) return;
+      var m = MICRO[k], x = (m[1] + 180) * sc, y = (84 - m[2]) * sc;
+      svg += '<circle data-id="' + k + '" cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="5" class="has' + (S.mapSel === k ? " sel" : "") + '" style="fill:' + fillFor(o) + '"></circle>';
+    });
+    svg += "</svg>";
+    var wrap = el("div", { cls: "map-wrap" }); wrap.innerHTML = svg;
+    var names = countryIndex().names;
+    wrap.querySelectorAll("[data-id]").forEach(function (n) {
+      var id = n.getAttribute("data-id"), o = by[id], t = document.createElementNS("http://www.w3.org/2000/svg", "title");
+      var parts = o ? PLAYERS.filter(function (p) { return (o.films[p.key] || []).length; }).map(function (p) { return p.name + " " + o.films[p.key].length; }) : [];
+      t.textContent = (names[id] || id) + (parts.length ? ": " + parts.join(", ") : ""); n.appendChild(t);
+    });
+    wrap.addEventListener("click", function (e) {
+      var n = e.target.closest("[data-id]"); if (!n || !by[n.getAttribute("data-id")]) return;
+      S.mapSel = S.mapSel === n.getAttribute("data-id") ? null : n.getAttribute("data-id"); renderMap();
+    });
+    box.appendChild(wrap);
+    box.appendChild(el("div", { cls: "map-legend" }, PLAYERS.map(function (p) { return el("span", null, [el("i", { style: "background:var(--" + p.cls + ")" }), p.name]); })
+      .concat([el("span", null, [el("i", { style: "background:repeating-linear-gradient(45deg,var(--p1) 0 3px,var(--p2) 3px 6px)" }), "Both"]),
+        el("span", { text: "Darker = more films · tap a country" })])));
+
+    var detail = el("div", { cls: "map-detail" });
+    var sel = S.mapSel && by[S.mapSel];
+    if (sel) {
+      detail.appendChild(el("div", { cls: "card" }, [el("strong", { text: sel.name })].concat(PLAYERS.map(function (p) {
+        var fs = sel.films[p.key] || [];
+        return el("div", { style: "margin-top:6px" }, [el("span", { cls: "pill " + p.cls, text: p.name }), " ",
+          fs.length ? fs.map(function (f) { return f.title + (f.year ? " (" + f.year + ")" : ""); }).join(" · ") : el("span", { cls: "muted", text: "nothing yet" })]);
+      }))));
+    }
+    box.appendChild(detail);
+
+    var codes = Object.keys(by).sort(function (a, b) {
+      var na = 0, nb = 0; for (var k in by[a].films) na += by[a].films[k].length; for (k in by[b].films) nb += by[b].films[k].length;
+      return nb - na || by[a].name.localeCompare(by[b].name);
+    });
+    if (codes.length) {
+      box.appendChild(el("h3", { text: "Countries so far" }));
+      box.appendChild(el("table", { cls: "tbl ctry-list" }, [el("thead", null, [el("tr", null, [el("th", { text: "Country" })].concat(PLAYERS.map(function (p) { return el("th", { text: p.name }); })))]),
+        el("tbody", null, codes.map(function (c) {
+          return el("tr", null, [el("td", null, [el("a", { href: "#map", onclick: function (e) { e.preventDefault(); S.mapSel = c; renderMap(); $("mapBox").scrollIntoView({ behavior: "smooth" }); }, text: by[c].name })])].concat(PLAYERS.map(function (p) {
+            var fs = by[c].films[p.key] || [];
+            return el("td", { text: fs.length ? fs.map(function (f) { return f.title; }).join(", ") : "–", cls: fs.length ? null : "muted" });
+          })));
+        }))]));
+    } else {
+      box.appendChild(el("p", { cls: "muted", style: "margin-top:12px", text: "No countries yet. They appear within about an hour of logging a film on Letterboxd." }));
+    }
+    if (md.unknown.length) {
+      box.appendChild(el("h3", { text: "Country unknown" }));
+      box.appendChild(el("p", { cls: "muted", style: "font-size:13px;margin-top:0", text: "Wikidata doesn't know these yet, or the film was just logged. Use “Set a film's country” to add them." }));
+      box.appendChild(el("ul", null, md.unknown.map(function (f) {
+        return el("li", null, [el("span", { cls: "pill " + (pinfo(f.player) || {}).cls, text: (pinfo(f.player) || {}).name || "" }), " " + f.title + (f.year ? " (" + f.year + ")" : "")]);
+      })));
+    }
+  }
+
   /* ---------- loading ---------- */
   var CACHE = "movie-challenge-cache-v1";
   function load() {
@@ -605,6 +744,9 @@
     }
     var lockedP = fetch("locked/locks.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
     var lbP = fetch("data/letterboxd.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+    fetch("data/countries.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+      .then(function (c) { S.ctry = c || {}; return S.world || fetch("assets/world.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); })
+      .then(function (w) { S.world = w; renderMap(); });
     Promise.all([page(1), lockedP, lbP]).then(function (res) {
       S.locks = res[1]; S.lb = res[2];
       classify(all); S.loaded = true; S.updated = new Date();

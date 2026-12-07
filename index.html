@@ -109,6 +109,19 @@ tr.wk-past td{opacity:.6}
 .pam{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:24px;align-items:start}
 .pam img{width:100%;height:auto;border-radius:10px;border:1px solid var(--line);box-shadow:0 6px 24px rgba(0,0,0,.08);background:#fff}
 @media (max-width:760px){.score{grid-template-columns:1fr}.pam{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.field.wide{grid-column:auto}.brand{font-size:24px}}
+.map-wrap{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px;overflow:hidden}
+.map-wrap svg{width:100%;height:auto;display:block;touch-action:manipulation}
+.map-wrap path{stroke:#fff;stroke-width:.5;cursor:pointer;transition:opacity .15s}
+.map-wrap path.none{fill:#E9E4E2;cursor:default}
+.map-wrap path.sel,.map-wrap circle.sel{stroke:var(--ink);stroke-width:1.6}
+.map-wrap circle{stroke:#fff;stroke-width:1;cursor:pointer}
+.map-legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;margin:10px 2px 0;color:var(--mute)}
+.map-legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px}
+.map-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:0 0 12px}
+.map-stats .stat b{display:block;font-family:Anton,Impact,sans-serif;font-weight:400;font-size:28px;line-height:1.1}
+.map-detail{margin:12px 0 0;min-height:24px}
+.ctry-list{width:100%}
+.ctry-list td{font-size:14px}
 </style>
 </head>
 <body>
@@ -119,6 +132,7 @@ tr.wk-past td{opacity:.6}
     <nav class="tabs" aria-label="Sections">
       <a href="#tracker" data-tab="tracker">Tracker</a>
       <a href="#watch" data-tab="watch">Watchlists</a>
+      <a href="#map" data-tab="map">Map</a>
       <a href="#howto" data-tab="howto">How to</a>
       <a href="#rules" data-tab="rules">Rulebook</a>
       <a href="#pamphlet" data-tab="pamphlet">Pamphlet</a>
@@ -181,12 +195,22 @@ tr.wk-past td{opacity:.6}
     <div class="score" id="watchBox"></div>
   </section>
 
+  <!-- MAP -->
+  <section class="view" id="v-map" aria-labelledby="t-map">
+    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">
+      <h2 id="t-map" style="margin:0">Where we've been</h2>
+      <a class="btn ghost" id="lnkCountry" href="#" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">Set a film's country</a>
+    </div>
+    <p class="muted" style="font-size:13px;margin:6px 0 14px">Every country a film you've logged comes from. Countries come from Wikidata and update with the hourly Letterboxd sync. Co-productions count for every country. Just for fun: the map doesn't change any points.</p>
+    <div id="mapBox"></div>
+  </section>
+
   <!-- HOW TO -->
   <section class="view rules" id="v-howto" aria-labelledby="t-howto">
     <h2 id="t-howto" style="margin-top:0">How to</h2>
     <p>Everything you might need, step by step. Tap a question to open it.</p>
     <nav class="toc" aria-label="How-to sections">
-      <a href="#h-start">Getting started</a><a href="#h-log">Logging films</a><a href="#h-watch">Watchlists &amp; picks</a><a href="#h-insta">Instagram posts</a><a href="#h-bonus">Bonuses &amp; power-ups</a><a href="#h-spot">Spot-checks</a><a href="#h-score">Reading the scores</a><a href="#h-money">Fines, the pot &amp; violations</a><a href="#h-phone">On your phone</a><a href="#h-help">Troubleshooting</a>
+      <a href="#h-start">Getting started</a><a href="#h-log">Logging films</a><a href="#h-watch">Watchlists &amp; picks</a><a href="#h-bonus">Bonuses &amp; power-ups</a><a href="#h-spot">Spot-checks</a><a href="#h-score">Reading the scores</a><a href="#h-money">Fines, the pot &amp; violations</a><a href="#h-map">The world map</a><a href="#h-phone">On your phone</a><a href="#h-help">Troubleshooting</a>
     </nav>
 
     <h3 id="h-start">Getting started</h3>
@@ -202,17 +226,15 @@ tr.wk-past td{opacity:.6}
     <h3 id="h-log">Logging films</h3>
     <details class="ht" open><summary>Log a film (on Letterboxd)</summary>
       <ol>
-        <li><strong>Post on Instagram first</strong>, within 24 hours of watching, and copy the post's link (see <a href="#h-insta">Instagram posts</a>).</li>
         <li><strong>On Letterboxd</strong>, open the film and tap <strong>Review or log</strong>.</li>
         <li>Tick <strong>Watched on</strong> and set the <strong>date you watched it</strong>. Without a date it isn't a diary entry and won't count.</li>
         <li>Tick <strong>I've watched this film before</strong> if it's a rewatch (counts as half).</li>
-        <li>In the review, <strong>paste your Instagram post link</strong>. Add <code>#short</code> if the film is under 40 minutes (counts as half). Add your 3-line review too.</li>
+        <li>Write <strong>a few lines of review in your own words</strong>, mentioning something from the middle of the film. Add <code>#short</code> if the film is under 40 minutes (counts as half).</li>
         <li><strong>Save.</strong> The site reads both diaries every hour, so it shows up within about an hour. The line under “Scoreboard” says when Letterboxd was last read.</li>
       </ol>
       <p class="muted">Your Letterboxd profile must be public, and your username must be in the site's settings.</p></details>
     <details class="ht"><summary>What the site works out by itself</summary>
       <ul>
-        <li><strong>Reel or carousel:</strong> from your Instagram link. A <code>/reel/</code> link gets the +2; a post link counts as a carousel.</li>
         <li><strong>Rewatch:</strong> from Letterboxd's rewatch tick.</li>
         <li><strong>Short:</strong> from <code>#short</code> in your review.</li>
         <li><strong>Assigned by your opponent (+1):</strong> when the film matches one of their picks on the Watchlists tab. No need to tick anything.</li>
@@ -223,14 +245,14 @@ tr.wk-past td{opacity:.6}
       <ul>
         <li><strong>Logged late:</strong> logged more than 24 hours after the end of the day you watched it. Your opponent can raise it.</li>
         <li><strong>Edited after logging:</strong> the watched date, title or rewatch tick was changed after the site first saw it.</li>
-        <li><strong>Deleted on Letterboxd:</strong> the entry was removed. It scores nothing, but any penalty on it (a failed spot-check or copied post) still counts.</li>
+        <li><strong>Deleted on Letterboxd:</strong> the entry was removed. It scores nothing, but any penalty on it (a failed spot-check or copied review) still counts.</li>
       </ul></details>
     <details class="ht"><summary>Fix a mistake, or remove a film</summary>
-      <ol><li>Edit or delete the entry on Letterboxd, as usual.</li><li>The site picks it up within the hour. A changed date shows “Edited after logging”, so tell your opponent why in the chat.</li><li>To fix a missing Instagram link, just edit the review: that doesn't count as an edit.</li></ol></details>
+      <ol><li>Edit or delete the entry on Letterboxd, as usual.</li><li>The site picks it up within the hour. A changed date shows “Edited after logging”, so tell your opponent why in the chat.</li><li>Editing just the review text doesn't count as an edit.</li></ol></details>
     <details class="ht"><summary>Log a film watched over two sittings</summary>
       <p>Log it once, after you finish, with the date you finished. Both sittings must be within 48 hours.</p></details>
     <details class="ht"><summary>Log a film you watched together</summary>
-      <p>Each of you logs it on your own Letterboxd, with your own Instagram post. Mention “watched together” in the review. It can't be spot-checked. If you debated it on a call, also claim the “Watched + debated together” side quest.</p></details>
+      <p>Each of you logs it on your own Letterboxd, with your own review. Mention “watched together” in the review. It can't be spot-checked. If you debated it on a call, also claim the “Watched + debated together” side quest.</p></details>
     <details class="ht"><summary>If Letterboxd isn't working: the backup form</summary>
       <p>Tap <strong>Backup log form</strong> on the Tracker. It's a GitHub form with the same details. Use it only if the site can't read your diary; a film logged both ways counts once.</p></details>
 
@@ -245,16 +267,6 @@ tr.wk-past td{opacity:.6}
       <p>Across the month that's 12 picks. Your opponent must watch at least 9 by 28 Dec, or lose 3 points for each one short. The +1 for an assigned film is added by itself when they log it.</p></details>
     <details class="ht"><summary>Use your one veto</summary>
       <ol><li>Tap <strong>“Veto a film”</strong> and type the title exactly as it appears in their picks. Do it <strong>before that week locks</strong> (Monday midnight).</li><li>You get <strong>one for the whole month</strong>, so save it.</li><li>The film shows as <strong>Vetoed</strong>. The picker then taps <strong>“Assign films”</strong> again, picks the same week and submits all 3 picks with the new one swapped in, also before the lock.</li></ol></details>
-
-    <h3 id="h-insta">Instagram posts</h3>
-    <details class="ht"><summary>Make a reel</summary>
-      <ol><li>During the film, take screenshots or short clips of scenes you want to use.</li><li>In Instagram, tap <strong>+</strong> then <strong>Reel</strong>, and pick your screenshots and clips.</li><li>Add your take: text on screen, a voiceover or captions in your own words.</li><li>Share it to your profile. A reel earns +2.</li></ol></details>
-    <details class="ht"><summary>Make a carousel instead</summary>
-      <ol><li>Pick at least 4 screenshots from across the film: start, middle and end.</li><li>In Instagram, tap <strong>+</strong> then <strong>Post</strong>, and select several images.</li><li>In the caption, describe what's happening in each image, numbered 1, 2, 3, 4…</li><li>Share it. A carousel counts, but without the +2.</li></ol></details>
-    <details class="ht"><summary>Copy your post's link</summary>
-      <ol><li>Open the post on Instagram.</li><li>Tap the <strong>share</strong> (paper plane) icon or the <strong>…</strong> menu.</li><li>Tap <strong>Copy link</strong>, then paste it into your Letterboxd review for that film.</li></ol></details>
-    <details class="ht"><summary>What not to do</summary>
-      <ul><li>Don't copy someone else's reel, review or captions: the film scores 0 and you lose 3 more points.</li><li>Don't delete the post before the challenge ends: your opponent may check it.</li><li>Don't post spoilers for a film on your opponent's assigned list.</li></ul></details>
 
     <h3 id="h-bonus">Bonuses &amp; power-ups</h3>
     <details class="ht"><summary>Claim a side quest</summary>
@@ -292,11 +304,17 @@ tr.wk-past td{opacity:.6}
       <ol><li>On Tuesday, check <strong>The pot</strong> on the Tracker: it shows each week's fine and the deadline, the <strong>Wednesday after the week, 11:59 pm</strong>. On Tuesday and Wednesday, the week that needs paying pulses and says “Payment due now”. Each fine shows <strong>Due</strong>, <strong>Paid</strong>, <strong>Overdue</strong> or <strong>Late · doubled</strong>.</li><li>Pay the amount by UPI to whoever holds the pot, and take a screenshot showing the amount, date and transaction ID.</li><li>Tap <strong>“Pay the pot”</strong>, pick the week, enter the amount, drag in your screenshot and submit.</li><li>Tap <strong>Refresh</strong>. Your week turns <strong>Paid</strong>, with a link to your screenshot.</li></ol></details>
     <details class="ht"><summary>Raise a violation</summary>
       <ol><li>Tap <strong>“Raise a violation”</strong> on the Tracker.</li><li>Pick the type:
-        <ul><li><strong>Unpaid or late fine:</strong> pick the week. If your opponent hasn't paid it by the Wednesday deadline, their fine for that week <strong>doubles</strong>.</li><li><strong>Copied Instagram post:</strong> enter their film's ID from the Film log (like LB-574954935) and paste the link to the original. The film scores 0 and they lose 3 points.</li><li><strong>Other rule break:</strong> describe it, then settle it in the chat.</li></ul></li>
+        <ul><li><strong>Unpaid or late fine:</strong> pick the week. If your opponent hasn't paid it by the Wednesday deadline, their fine for that week <strong>doubles</strong>.</li><li><strong>Copied review:</strong> enter their film's ID from the Film log (like LB-574954935) and paste the link to the original. The film scores 0 and they lose 3 points.</li><li><strong>Other rule break:</strong> describe it, then settle it in the chat.</li></ul></li>
         <li>Add your evidence and submit. Violations show under <strong>The pot</strong> on the Tracker.</li></ol>
       <p class="muted">Only violations against your opponent count. Raised by mistake? Close the issue.</p></details>
     <details class="ht"><summary>What happens on 28 December</summary>
       <ol><li>Final scores lock at 11:59 pm. Missing picks (fewer than 9 of 12 watched) cost 3 points each from then.</li><li>The lower score is the loser and faces the loser's fate (see the Rulebook).</li><li>If you both hit 25 films, nobody's punished and the pot pays for a movie night.</li></ol></details>
+
+    <h3 id="h-map">The world map</h3>
+    <details class="ht"><summary>Read the map</summary>
+      <ul><li>Open the <strong>Map</strong> tab. A country is filled in when one of you has logged a film from it: <strong style="color:var(--p1)">purple</strong> for Sinjini, <strong style="color:var(--p2)">teal</strong> for Sankalp, <strong>striped</strong> when you both have. The darker the colour, the more films.</li><li>Tap a country to see its films and who watched them. Small places like Hong Kong and Singapore show as dots.</li><li>A film's country appears within about an hour of logging it on Letterboxd. Co-productions count for every country.</li><li>Handy for Week 2's World Tour and the “brand-new country for both” side quest. The map itself doesn't change any points.</li></ul></details>
+    <details class="ht"><summary>Fix a missing or wrong country</summary>
+      <ol><li>New or rare films may show under <strong>Country unknown</strong>, because Wikidata doesn't know them yet.</li><li>On the Map tab, tap <strong>“Set a film's country”</strong>.</li><li>Enter the film's title as it shows in the Film log (or its Letterboxd link) and the country. For a co-production, list them all, separated by commas.</li><li>Submit. Either of you can do it, for any film. The latest one counts.</li></ol></details>
 
     <h3 id="h-phone">On your phone</h3>
     <details class="ht"><summary>Add the site to your home screen</summary>
@@ -310,7 +328,7 @@ tr.wk-past td{opacity:.6}
     <details class="ht"><summary>My film isn't showing</summary>
       <ol><li>Wait up to an hour: Letterboxd is read once an hour. Check “Letterboxd synced” under Scoreboard, then tap <strong>Refresh</strong>.</li><li>Check the entry has a <strong>watched date</strong> between 1 and 28 December 2026. Films watched on 29–31 Dec are just for fun and don't count.</li><li>Check your Letterboxd profile is public, and your username is the one in the site's settings.</li><li>Used the backup form? Check you submitted it from your challenge GitHub account and the issue is still open.</li></ol></details>
     <details class="ht"><summary>The points look wrong</summary>
-      <ol><li>Open the film's entry from the log and check the rewatch tick, the <code>#short</code> tag and that the Instagram link is a reel or post.</li><li>Check your opponent's picks on the Watchlists tab, if the +1 is missing.</li><li>Check for red flags: a failed spot-check, a copied post, or “Deleted on Letterboxd”.</li></ol></details>
+      <ol><li>Open the film's entry from the log and check the rewatch tick and the <code>#short</code> tag.</li><li>Check your opponent's picks on the Watchlists tab, if the +1 is missing.</li><li>Check for red flags: a failed spot-check, a copied review, or “Deleted on Letterboxd”.</li></ol></details>
     <details class="ht"><summary>“GitHub is limiting requests”</summary>
       <p>GitHub allows a limited number of updates per hour from one network. Wait a few minutes and tap Refresh. Your entries are safe; only the display is paused.</p></details>
     <details class="ht"><summary>A form button asks me to sign in</summary>
@@ -331,7 +349,7 @@ tr.wk-past td{opacity:.6}
       <ul style="margin:0">
         <li>I watch every film fully and with attention, never on 2x, never half-scrolling my phone.</li>
         <li>I only log what I truly watched. A faked film cheats nobody but me.</li>
-        <li>I show I understood the film by making something from it on my page.</li>
+        <li>I show I understood the film by writing about it in my own words.</li>
         <li>I play to win, but I'm here for the cinema.</li>
       </ul>
     </div>
@@ -389,24 +407,18 @@ tr.wk-past td{opacity:.6}
       <tr><td>Rewatch or short</td><td>+0.5</td></tr>
       <tr><td>Film released before 1980</td><td>+1 bonus</td></tr>
       <tr><td>Watched a film your opponent assigned you</td><td>+1 bonus</td></tr>
-      <tr><td>Posted it as a reel (rather than a carousel)</td><td>+2 bonus</td></tr>
       <tr><td>Completed the week's theme (2+ theme films)</td><td>+2 per week</td></tr>
       <tr><td>Side quest completed</td><td>as listed</td></tr>
       <tr><td>Missed the weekly target</td><td>−3</td></tr>
       <tr><td>Watched fewer than 9 of your 12 picks (counted after 28 Dec)</td><td>−3 per pick short</td></tr>
       <tr><td>Failed a spot-check</td><td>film scores 0, and −2</td></tr>
     </table></div>
-    <p>Example: a 1962 Japanese film your opponent assigned, posted as a reel = 1 + 1 + 1 + 2 = <strong>5 points</strong>.</p>
+    <p>Example: a 1962 Japanese film your opponent assigned = 1 + 1 + 1 = <strong>3 points</strong>.</p>
 
-    <h3 id="r-proof">Proof: the Instagram post</h3>
-    <p>A film only counts once you've posted about it on your Instagram handle, within 24 hours of watching. Collecting the moments and explaining them is how you show you watched and understood it. Paste the post's link into your Letterboxd review for that film.</p>
-    <p><strong>Log on time, and honestly.</strong> Log each film on Letterboxd within 24 hours of the day you watched it. The site flags entries that were <strong>logged late</strong>, <strong>edited after logging</strong> (date, title or rewatch) or <strong>deleted</strong>, and your opponent can raise a violation for any of them. A deleted film scores nothing, but its penalties stay.</p>
-    <div class="card scroll"><table class="tbl">
-      <tr><th>Post type</th><th>What it must have</th><th>Points</th></tr>
-      <tr><td><strong>Reel</strong> (the default)</td><td>Your own edit of the film: screenshots, clips and your take on it</td><td>Counts, +2 bonus</td></tr>
-      <tr><td><strong>Carousel</strong> (if you can't make a reel)</td><td>At least 4 screenshots from across the film, each captioned with what's happening in that scene</td><td>Counts</td></tr>
-    </table></div>
-    <p>Captions and voiceovers are in your own words. A post copied from someone else's reel or review means the film scores 0, and you lose 3 more points.</p>
+    <h3 id="r-proof">Proof: your Letterboxd diary</h3>
+    <p>A film counts once it's in your Letterboxd diary with the date you watched it and <strong>a few lines of review in your own words</strong>, mentioning something from the middle of the film.</p>
+    <p><strong>Log on time, and honestly.</strong> Log each film within 24 hours of the day you watched it. The site flags entries that were <strong>logged late</strong>, <strong>edited after logging</strong> (date, title or rewatch) or <strong>deleted</strong>, and your opponent can raise a violation for any of them. A deleted film scores nothing, but its penalties stay.</p>
+    <p>A review copied from someone else means the film scores 0, and you lose 3 more points.</p>
     <p><strong>Spot-checks.</strong> Each player gets 3 for the month. They catch bluffing without punishing an honest viewer's memory:</p>
     <ol>
       <li>Ask about <strong>what happens</strong> (“What happens right after the dinner argument?”), not background details, colours or exact lines.</li>
@@ -432,7 +444,7 @@ tr.wk-past td{opacity:.6}
     <div class="card scroll"><table class="tbl">
       <tr><th>Violation</th><th>What happens</th></tr>
       <tr><td>Unpaid or late fine</td><td>If that week's fine wasn't paid by the Wednesday deadline, it doubles</td></tr>
-      <tr><td>Copied Instagram post or review</td><td>That film scores 0, and they lose 3 more points</td></tr>
+      <tr><td>Copied review</td><td>That film scores 0, and they lose 3 more points</td></tr>
       <tr><td>Any other rule break</td><td>Recorded on the site, then settled in the chat</td></tr>
     </table></div>
 
@@ -484,8 +496,6 @@ tr.wk-past td{opacity:.6}
     <ul>
       <li><strong>Letterboxd:</strong> make sure your profile is public and you know how to log a film with a date, the rewatch tick and a review. Only diary entries from 1–28 Dec count.</li>
       <li><strong>GitHub:</strong> sign in on your phone and laptop with your challenge account, for the watchlist, picks, payment and spot-check forms.</li>
-      <li><strong>Instagram:</strong> decide your format: a reel style or a carousel template you'll reuse, so each post takes minutes, not an hour.</li>
-      <li><strong>Screenshots:</strong> make sure you can grab screenshots or clips from the apps you'll use. Some streaming apps block them, so test this first.</li>
       <li><strong>The pot:</strong> agree who holds it and their UPI ID. Pin it in the chat.</li>
       <li><strong>The site:</strong> add it to your phone's home screen and read the How to tab.</li>
     </ul>
@@ -501,7 +511,7 @@ tr.wk-past td{opacity:.6}
     <div class="card scroll"><table class="tbl">
       <tr><th>By</th><th>Done</th></tr>
       <tr><td>Fri 27 Nov</td><td>Both read the rulebook and sign the Oath (a thumbs-up in the chat).</td></tr>
-      <tr><td>Sat 28 Nov</td><td>Check your Letterboxd is public; test your Instagram format and screenshots. Pot holder and UPI ID pinned in the chat.</td></tr>
+      <tr><td>Sat 28 Nov</td><td>Check your Letterboxd is public. Pot holder and UPI ID pinned in the chat.</td></tr>
       <tr><td>Sun 29 Nov</td><td>Submit your opponent's 3 picks for Week 1.</td></tr>
       <tr><td>Mon 30 Nov</td><td>Veto (if you want to spend it now) and replace. Week 1 watchlists in by midnight, when Week 1 locks. Close all test entries.</td></tr>
       <tr><td>Tue 1 Dec</td><td>Watch. Post. Log. Let the grind begin.</td></tr>

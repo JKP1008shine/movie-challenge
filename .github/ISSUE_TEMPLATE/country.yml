@@ -1,0 +1,21 @@
+name: "🌍 Set a film's country"
+description: "For the world map: use this when a film shows as 'Country unknown', or its country looks wrong. Just for fun, no points."
+title: "[Country] "
+labels: ["country"]
+body:
+  - type: input
+    id: film
+    attributes:
+      label: Film for the map
+      description: The film's title as it shows in the Film log, or its Letterboxd link.
+      placeholder: "You Can See Everything (2026)"
+    validations:
+      required: true
+  - type: input
+    id: country
+    attributes:
+      label: Country of origin
+      description: The country the film is from. For a co-production, list them all, separated by commas.
+      placeholder: "South Korea, Japan"
+    validations:
+      required: true

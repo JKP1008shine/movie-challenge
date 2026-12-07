@@ -91,6 +91,7 @@ for user in users:
                 old.setdefault("changes", []).append({"at": now, "field": key, "from": old.get(key), "to": rec[key]})
                 old[key] = rec[key]
         old["review"] = rec["review"]  # Instagram link may be added after logging
+        old["tmdbId"] = rec["tmdbId"]  # follows the film if the entry is switched to another film
         old["lastSeen"] = now
 
     # An entry that's gone from the feed, while older entries are still in it, was deleted on Letterboxd.
@@ -107,3 +108,61 @@ if ok:
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=1, sort_keys=True)
 print(f"Read {ok} of {len(users)} feeds; {len(entries)} December entries stored.")
+
+# ---------- Countries for the world map (just for fun, no points) ----------
+# Looks up each film's country of origin on Wikidata by its TMDB id. Free, no key.
+# Results go to data/countries.json; films Wikidata doesn't know yet are retried daily.
+COUNTRIES = "data/countries.json"
+# Countries that no longer exist -> today's country, so they land on the map
+HISTORIC = {"Q15180": ("RUS", "Soviet Union"), "Q713750": ("DEU", "West Germany"), "Q16957": ("DEU", "East Germany"),
+            "Q33946": ("CZE", "Czechoslovakia"), "Q83286": ("SRB", "Yugoslavia"), "Q36704": ("SRB", "Yugoslavia"),
+            "Q8680": ("GBR", "United Kingdom")}
+
+def lookup_countries():
+    import urllib.parse
+    known = json.load(open(COUNTRIES, encoding="utf-8")) if os.path.exists(COUNTRIES) else {}
+    today = now[:10]
+    ids = sorted({e.get("tmdbId") for e in entries.values() if e.get("tmdbId")})
+    todo = [i for i in ids if i not in known or (not known[i].get("countries") and known[i].get("checked") != today)]
+    if not todo:
+        return
+    for start in range(0, len(todo), 50):
+        batch = todo[start:start + 50]
+        q = """SELECT ?tmdb ?c ?iso ?label WHERE {
+  VALUES ?tmdb { %s }
+  ?film wdt:P4947 ?tmdb ; wdt:P495 ?c .
+  OPTIONAL { ?c wdt:P298 ?iso . }
+  OPTIONAL { ?c rdfs:label ?label . FILTER(LANG(?label) = "en") }
+}""" % " ".join('"%s"' % i for i in batch if i.isdigit())
+        url = "https://query.wikidata.org/sparql?format=json&query=" + urllib.parse.quote(q)
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "movie-challenge-sync/1.0 (github.com/JKP1008shine/movie-challenge)",
+                                                       "Accept": "application/sparql-results+json"})
+            with urllib.request.urlopen(req, timeout=60) as r:
+                rows = json.load(r)["results"]["bindings"]
+        except Exception as e:
+            print(f"Couldn't reach Wikidata: {e}")
+            return
+        found = {}
+        for row in rows:
+            tid = row["tmdb"]["value"]
+            qid = row["c"]["value"].rsplit("/", 1)[-1]
+            code = row.get("iso", {}).get("value", "")
+            name = row.get("label", {}).get("value", "")
+            if qid in HISTORIC:
+                code, name = HISTORIC[qid][0], name or HISTORIC[qid][1]
+            if not code:
+                continue
+            lst = found.setdefault(tid, [])
+            if all(x["code"] != code for x in lst):
+                lst.append({"code": code, "name": name})
+        for tid in batch:
+            known[tid] = {"countries": found.get(tid, []), "checked": today}
+    with open(COUNTRIES, "w", encoding="utf-8") as f:
+        json.dump(known, f, ensure_ascii=False, indent=1, sort_keys=True)
+    print(f"Countries: {sum(1 for v in known.values() if v['countries'])} of {len(known)} films found on Wikidata.")
+
+try:
+    lookup_countries()
+except Exception as e:  # the map is optional; never break the diary sync
+    print(f"Country lookup skipped: {e}")
