@@ -109,6 +109,9 @@ tr.wk-past td{opacity:.6}
 .pam{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:24px;align-items:start}
 .pam img{width:100%;height:auto;border-radius:10px;border:1px solid var(--line);box-shadow:0 6px 24px rgba(0,0,0,.08);background:#fff}
 @media (max-width:760px){.score{grid-template-columns:1fr}.pam{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.field.wide{grid-column:auto}.brand{font-size:24px}}
+.bd summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--red);padding:4px 0}
+.bd-tbl td{padding:6px 4px;font-size:14px}
+.bd-tbl tr.muted td{color:var(--mute)}
 .map-wrap{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px;overflow:hidden}
 .map-wrap svg{width:100%;height:auto;display:block;touch-action:manipulation}
 .map-wrap path{stroke:#fff;stroke-width:.5;cursor:pointer;transition:opacity .15s}
@@ -291,7 +294,7 @@ tr.wk-past td{opacity:.6}
       <p>It tells you where the challenge is: “Starts Tue 1 Dec, in 7 days” before it begins, then “Week 2 of 4 · World Tour · 3 days left” with a pulsing dot during it, and “Challenge over · final scores” at the end. The time it was last updated is at the end of the line.</p></details>
     <details class="ht"><summary>What the scorecard numbers mean</summary>
       <ul><li><strong>Films of 25:</strong> your film count. Rewatches and shorts add half.</li><li><strong>Final score:</strong> film points + bonuses − 3 for each missed week, and − 3 for each pick short of 9 (after 28 Dec). Highest on 28 Dec wins.</li>
-      <li><strong>Picks watched:</strong> how many of your opponent's picks you've watched, and how many you need (9 of 12).</li><li><strong>Film points:</strong> points from your films alone.</li><li><strong>Bonuses:</strong> theme weeks, side quests and Double or Nothing.</li><li><strong>Still to pay:</strong> fines you haven't paid yet. The pot section shows each week.</li><li><strong>LEADING:</strong> who's ahead on score (ties go to more films).</li></ul></details>
+      <li><strong>Picks watched:</strong> how many of your opponent's picks you've watched, and how many you need (9 of 12).</li><li><strong>Film points:</strong> points from your films alone.</li><li><strong>Bonuses:</strong> theme weeks, side quests and Double or Nothing.</li><li><strong>Still to pay:</strong> fines you haven't paid yet. The pot section shows each week.</li><li><strong>Score breakdown:</strong> tap it under a player's card to see every line that makes up their score: each film and why it got its points, theme bonuses, side quests, missed weeks and picks. The lines add up to the final score, so you can check it's fair.</li><li><strong>LEADING:</strong> who's ahead on score (ties go to more films).</li></ul></details>
     <details class="ht"><summary>What the weekly check means</summary>
       <ul><li><strong>Upcoming:</strong> the week hasn't started.</li><li><strong>This week</strong> (pulsing red dot, tinted row): the current week. Each player's cell shows progress, like “3 of 5 · 2 to go · 4 days left”, and turns green (“Minimum met”) once you reach the minimum.</li><li><strong>Done:</strong> you met the minimum.</li><li><strong>Missed · ₹amount:</strong> you fell short; that's your fine for the week.</li><li><strong>Sick Day Pass:</strong> missed, but covered.</li><li><strong>Theme done +2:</strong> 2 or more theme films that week.</li></ul></details>
     <details class="ht"><summary>See only one player's films</summary>

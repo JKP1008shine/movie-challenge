@@ -503,6 +503,48 @@
     if (upd) u.appendChild(document.createTextNode(" · " + upd));
     if (S.lb && S.lb.syncedAt) u.appendChild(document.createTextNode(" · Letterboxd synced " + new Date(S.lb.syncedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })));
   }
+
+  // Line-by-line score, so either player can check the maths
+  function breakdown(key, r) {
+    var rows = [], opp = oppOf(key), today = todayStr();
+    function row(label, detail, pts, muted) { rows.push({ label: label, detail: detail, pts: pts, muted: !!muted }); }
+    var fs = S.films.filter(function (f) { return f.player === key; }).sort(function (a, b) { return (a.date || "").localeCompare(b.date || "") || a.num - b.num; });
+    fs.forEach(function (f) {
+      var name = fmtDate(f.date) + " · " + f.title + (f.year ? " (" + f.year + ")" : "");
+      if (weekIndex(f.date) < 0) { row(name, "Outside the 4 weeks: no points", 0, true); return; }
+      if (f.copied) { row(name, "Copied review: film scores 0, −3", -3); return; }
+      if (f.failed) { row(name, "Failed spot-check: film scores 0, −2", -2); return; }
+      if (f.removed) { row(name, "Deleted on Letterboxd: scores 0", 0, true); return; }
+      var parts = [f.rewatch ? "Rewatch 0.5" : (f.short ? "Short film 0.5" : "Film 1")];
+      if (f.year && f.year < 1980) parts.push("before 1980 +1");
+      if (f.assigned) parts.push("picked by " + (opp ? opp.name : "opponent") + " +1");
+      if (themeFit(f)) parts.push("theme film");
+      row(name, parts.join(" · "), filmPoints(f));
+    });
+    WEEKS.forEach(function (W, i) {
+      var w = r.weeks[i]; if (w.status === "soon") return;
+      var th = fs.filter(function (f) { return weekIndex(f.date) === i && themeFit(f); }).map(function (f) { return f.title; });
+      row("Week " + (i + 1) + " theme · " + W.theme, th.length + " theme film" + (th.length === 1 ? "" : "s") + (th.length ? ": " + th.join(", ") : "") + (w.done ? "" : " (needs 2)"), w.done ? 2 : 0, !w.done);
+      if (w.status === "bad") row("Week " + (i + 1) + " target", num(w.count) + " of " + W.min + " films: missed", -3);
+      else if (w.status === "sick") row("Week " + (i + 1) + " target", num(w.count) + " of " + W.min + " films: covered by Sick Day Pass", 0, true);
+      else if (w.status === "ok") row("Week " + (i + 1) + " target", num(w.count) + " of " + W.min + " films: met", 0, true);
+    });
+    QUESTS.forEach(function (q) { if (r.quests[q.id]) row("Side quest", q.label, q.pts); });
+    if (r.don !== null) row("Double or Nothing", r.don > 0 ? "won" : "lost", r.don);
+    var pk = r.picks;
+    if (today > END) row("Picks", pk.watched + " of " + pk.total + " watched, needed " + pk.need + (pk.short ? ": " + pk.short + " short" : ": met"), -3 * pk.short, !pk.short);
+    else row("Picks", pk.watched + " of " + pk.total + " watched so far · counted after 28 Dec", 0, true);
+    return rows;
+  }
+  function breakdownEl(key, r) {
+    var rows = breakdown(key, r);
+    function sign(n) { return n > 0 ? "+" + num(n) : (n < 0 ? "−" + num(-n) : "0"); }
+    return el("details", { cls: "bd" }, [el("summary", { text: "Score breakdown" }),
+      el("table", { cls: "tbl bd-tbl" }, [el("tbody", null, rows.map(function (x) {
+        return el("tr", { cls: x.muted ? "muted" : null }, [el("td", null, [el("div", { text: x.label }), el("div", { cls: "muted", style: "font-size:12px", text: x.detail })]),
+          el("td", { style: "text-align:right;white-space:nowrap;font-weight:600", text: sign(x.pts) })]);
+      }).concat([el("tr", null, [el("td", null, [el("strong", { text: "Total" })]), el("td", { style: "text-align:right;font-weight:700", text: num(r.total) })])]))])]);
+  }
   function renderScore() {
     var box = $("score"); clear(box);
     var c = {}; PLAYERS.forEach(function (p) { c[p.key] = calc(p.key); });
@@ -521,7 +563,8 @@
           el("div", { cls: "stat" }, [el("b", { text: num(r.pts) }), el("span", { text: "film points" })]),
           el("div", { cls: "stat" }, [el("b", { text: (r.themeBonus + r.qpts + r.extra >= 0 ? "+" : "") + num(r.themeBonus + r.qpts + r.extra) }), el("span", { text: "bonuses" })]),
           el("div", { cls: "stat owes" }, [el("b", { text: rupees(r.outstanding) }), el("span", { text: "still to pay" + (r.missed ? " · " + r.missed + " missed wk" : "") })])
-        ])
+        ]),
+        breakdownEl(p.key, r)
       ]));
     });
     var collected = PLAYERS.reduce(function (s, p) { return s + c[p.key].paid; }, 0);
