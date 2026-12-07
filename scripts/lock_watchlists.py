@@ -3,7 +3,8 @@
 Weeks start at 12:00 am IST on Tuesday (Monday midnight). For every week whose
 start has passed and that isn't locked yet, this saves each player's latest
 watchlist and picks for that week (submitted before the lock) into
-locked/locks.json. A week, once locked, is never rewritten.
+locked/locks.json. A week, once locked, is never rewritten, unless it was locked before an
+agreed extension of its lock time ended.
 
 Run by the "Lock watchlists" and "Sync Letterboxd" GitHub Actions.
 """
@@ -12,7 +13,7 @@ from datetime import datetime, timezone
 
 LOCKS = {  # week -> lock time (12:00 am IST on the week's first day)
     "1": datetime(2026, 11, 30, 18, 30, tzinfo=timezone.utc),
-    "2": datetime(2026, 12, 7, 18, 30, tzinfo=timezone.utc),
+    "2": datetime(2026, 12, 7, 19, 30, tzinfo=timezone.utc),  # extended to 1:00 am IST 8 Dec, agreed by both
     "3": datetime(2026, 12, 14, 18, 30, tzinfo=timezone.utc),
     "4": datetime(2026, 12, 21, 18, 30, tzinfo=timezone.utc),
 }
@@ -27,7 +28,10 @@ weeks = data.setdefault("weeks", {})
 
 now = datetime.now(timezone.utc)
 force = os.environ.get("FORCE") == "yes"
-due = [w for w, t in LOCKS.items() if w not in weeks and (now >= t or force)]
+def stale(w):  # locked before an agreed extension ended: lock it again at the new time
+    at = (weeks.get(w) or {}).get("lockedAt", "")
+    return bool(at) and datetime.fromisoformat(at) < LOCKS[w]
+due = [w for w, t in LOCKS.items() if (w not in weeks or stale(w)) and (now >= t or force)]
 if not due:
     print("Nothing to lock right now."); sys.exit(0)
 

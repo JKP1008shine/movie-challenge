@@ -19,7 +19,9 @@
     { id: "together", match: "debated together", label: "Watched + debated together", pts: 2 },
     { id: "convert", match: "converted a friend", label: "Converted a friend", pts: 2 }
   ];
-  function lockAt(i) { return new Date(WEEKS[i].start + "T00:00:00+05:30"); }
+  // Agreed one-off extensions (IST). Keep in step with LOCKS in scripts/lock_watchlists.py.
+  var LOCK_OVERRIDE = { 1: "2026-12-08T01:00:00+05:30" };
+  function lockAt(i) { return new Date(LOCK_OVERRIDE[i] || (WEEKS[i].start + "T00:00:00+05:30")); }
   function isLocked(i) { return new Date() >= lockAt(i); }
   var S = { films: [], bonuses: [], spots: [], ignored: 0, filter: "all", loaded: false, error: "", updated: null };
 
@@ -388,7 +390,10 @@
   }
   // Week 3: the director is chosen by the opponent, sent with their Week 3 picks.
   function directorFor(key) { var opp = oppOf(key); var pk = opp ? effective("picks", opp.key, 2) : null; return pk && pk.director ? pk.director : ""; }
-  function lockLabel(i) { var d = addDays(WEEKS[i].start, -1); return "Mon " + fmtDate(d) + ", midnight"; }
+  function lockLabel(i) {
+    if (LOCK_OVERRIDE[i]) { var t = lockAt(i), h = t.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }); return h + " (extended)"; }
+    var d = addDays(WEEKS[i].start, -1); return "Mon " + fmtDate(d) + ", midnight";
+  }
   function renderWatch() {
     var box = $("watchBox"); clear(box);
     var t = todayStr(), cur = weekIndex(t);
