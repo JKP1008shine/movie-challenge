@@ -1,0 +1,95 @@
+{
+ "11305": {
+  "checked": "2026-12-07",
+  "countries": [
+   {
+    "code": "JPN",
+    "name": "Japan"
+   },
+   {
+    "code": "USA",
+    "name": "United States"
+   }
+  ]
+ },
+ "1483525": {
+  "checked": "2026-12-07",
+  "countries": [
+   {
+    "code": "KOR",
+    "name": "South Korea"
+   }
+  ]
+ },
+ "1765072": {
+  "checked": "2026-12-07",
+  "countries": [
+   {
+    "code": "USA",
+    "name": "United States"
+   }
+  ]
+ },
+ "2056": {
+  "checked": "2026-12-07",
+  "countries": [
+   {
+    "code": "USA",
+    "name": "United States"
+   }
+  ]
+ },
+ "423447": {
+  "checked": "2026-12-07",
+  "countries": [
+   {
+    "code": "IND",
+    "name": "India"
+   }
+  ]
+ },
+ "45129": {
+  "checked": "2026-12-07",
+  "countries": [
+   {
+    "code": "FRA",
+    "name": "France"
+   },
+   {
+    "code": "GBR",
+    "name": "United Kingdom"
+   },
+   {
+    "code": "IND",
+    "name": "India"
+   }
+  ]
+ },
+ "45316": {
+  "checked": "2026-12-07",
+  "countries": [
+   {
+    "code": "IND",
+    "name": "India"
+   }
+  ]
+ },
+ "680": {
+  "checked": "2026-12-07",
+  "countries": [
+   {
+    "code": "USA",
+    "name": "United States"
+   }
+  ]
+ },
+ "79731": {
+  "checked": "2026-12-07",
+  "countries": [
+   {
+    "code": "IND",
+    "name": "India"
+   }
+  ]
+ }
+}
