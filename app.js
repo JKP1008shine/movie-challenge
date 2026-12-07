@@ -539,11 +539,14 @@
   function breakdownEl(key, r) {
     var rows = breakdown(key, r);
     function sign(n) { return n > 0 ? "+" + num(n) : (n < 0 ? "−" + num(-n) : "0"); }
-    return el("details", { cls: "bd" }, [el("summary", { text: "Score breakdown" }),
+    S.bdOpen = S.bdOpen || {};
+    var d = el("details", { cls: "bd", open: !!S.bdOpen[key] }, [el("summary", { text: "Score breakdown" }),
       el("table", { cls: "tbl bd-tbl" }, [el("tbody", null, rows.map(function (x) {
         return el("tr", { cls: x.muted ? "muted" : null }, [el("td", null, [el("div", { text: x.label }), el("div", { cls: "muted", style: "font-size:12px", text: x.detail })]),
           el("td", { style: "text-align:right;white-space:nowrap;font-weight:600", text: sign(x.pts) })]);
       }).concat([el("tr", null, [el("td", null, [el("strong", { text: "Total" })]), el("td", { style: "text-align:right;font-weight:700", text: num(r.total) })])]))])]);
+    d.addEventListener("toggle", function () { S.bdOpen[key] = d.open; });  // stays open when the scores refresh
+    return d;
   }
   function renderScore() {
     var box = $("score"); clear(box);
