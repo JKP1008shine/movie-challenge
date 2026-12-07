@@ -677,7 +677,11 @@
     // One country per film: the first one named in a fix, else the main country from Wikidata
     if (fix && fix.names.length) { var n0 = fix.names[0], c0 = codeForName(n0); return [{ code: c0 || "?" + norm(n0), name: c0 ? countryIndex().names[c0] : n0 }]; }
     var w = f.tmdb && S.ctry ? S.ctry[f.tmdb] : null;
-    if (!w || !w.countries || !w.countries.length) return [];
+    if (!w) return [];
+    // 1st choice: the Country line of the film's Wikipedia infobox; else Wikidata's main country
+    var wc = w.wiki ? codeForName(w.wiki) : null;
+    if (wc) return [{ code: wc, name: countryIndex().names[wc] || w.wiki }];
+    if (!w.countries || !w.countries.length) return [];
     var code = w.primary || w.countries[0].code, hit = w.countries.filter(function (c) { return c.code === code; })[0] || w.countries[0];
     return [{ code: hit.code, name: countryIndex().names[hit.code] || hit.name || hit.code }];
   }

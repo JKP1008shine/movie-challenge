@@ -111,11 +111,44 @@ print(f"Read {ok} of {len(users)} feeds; {len(entries)} December entries stored.
 
 # ---------- Countries for the world map (just for fun, no points) ----------
 # Looks up each film's country of origin on Wikidata by its TMDB id. Free, no key.
-# Each film gets ONE main country ("primary"). For co-productions it's the country whose
-# official language the film is in (Salaam Bombay! -> India, for Hindi), then the
-# director's country. Results go to data/countries.json; unknown films are retried daily.
+# Each film gets ONE main country. First choice: the "Country" line of the film's English
+# Wikipedia infobox ("wiki"; for several, the first one). Fallback ("primary"): among
+# Wikidata's countries of origin, the one whose official language the film is in, then
+# the director's. Results go to data/countries.json; unknown films are retried daily.
 COUNTRIES = "data/countries.json"
 # Countries that no longer exist -> today's country, so they land on the map
+UA = {"User-Agent": "movie-challenge-sync/1.0 (github.com/JKP1008shine/movie-challenge)"}
+
+def infobox_country(wikitext):
+    """First country on the infobox's "country" line, as plain text ("" if none)."""
+    m = re.search(r"^\s*\|\s*country\s*=(.*?)(?=^\s*\||^\s*\}\})", wikitext or "", re.M | re.S | re.I)
+    if not m:
+        return ""
+    v = m.group(1)
+    v = re.sub(r"<!--.*?-->", "", v, flags=re.S)
+    v = re.sub(r"<ref[^>]*/>|<ref[^>]*>.*?</ref>", "", v, flags=re.S | re.I)
+    v = re.sub(r"\{\{\s*(?:efn|refn|sfn|citation needed|cn)\b[^{}]*\}\}", "", v, flags=re.I)
+    v = re.sub(r"\[\[([^\]|]*)\|[^\]]*\]\]", r"\1", v)   # [[India|Indian]] -> India
+    v = re.sub(r"\[\[([^\]]*)\]\]", r"\1", v)            # [[India]] -> India
+    v = re.sub(r"\{\{\s*(?:plain ?list|ubl|unbulleted list|hlist|flat ?list|flag|flagcountry|flagicon|film|nowrap)\s*\|?", "", v, flags=re.I)
+    v = v.replace("}}", "").replace("{{", "")
+    for part in re.split(r"<br\s*/?>|\n|\*|\||,|;|/| and ", v, flags=re.I):
+        part = re.sub(r"\(.*?\)|'{2,}|<[^>]+>", "", part).strip(" .:")
+        if part and "=" not in part:
+            return part
+    return ""
+
+def wikipedia_country(title):
+    import urllib.parse
+    url = ("https://en.wikipedia.org/w/api.php?action=query&prop=revisions&rvprop=content&rvslots=main"
+           "&rvsection=0&format=json&formatversion=2&redirects=1&titles=" + urllib.parse.quote(title))
+    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:
+        pages = json.load(r).get("query", {}).get("pages", [])
+    for pg in pages:
+        for rev in pg.get("revisions", []):
+            return infobox_country(rev.get("slots", {}).get("main", {}).get("content", ""))
+    return ""
+
 HISTORIC = {"Q15180": ("RUS", "Soviet Union"), "Q713750": ("DEU", "West Germany"), "Q16957": ("DEU", "East Germany"),
             "Q33946": ("CZE", "Czechoslovakia"), "Q83286": ("SRB", "Yugoslavia"), "Q36704": ("SRB", "Yugoslavia"),
             "Q8680": ("GBR", "United Kingdom")}
@@ -125,7 +158,7 @@ def lookup_countries():
     known = json.load(open(COUNTRIES, encoding="utf-8")) if os.path.exists(COUNTRIES) else {}
     today = now[:10]
     ids = sorted({e.get("tmdbId") for e in entries.values() if e.get("tmdbId")})
-    todo = [i for i in ids if i not in known or known[i].get("v") != 2
+    todo = [i for i in ids if i not in known or known[i].get("v") != 3
             or (not known[i].get("countries") and known[i].get("checked") != today)]
     if not todo:
         return
@@ -141,8 +174,7 @@ def lookup_countries():
 } GROUP BY ?tmdb ?c ?iso ?label""" % " ".join('"%s"' % i for i in batch if i.isdigit())
         url = "https://query.wikidata.org/sparql?format=json&query=" + urllib.parse.quote(q)
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "movie-challenge-sync/1.0 (github.com/JKP1008shine/movie-challenge)",
-                                                       "Accept": "application/sparql-results+json"})
+            req = urllib.request.Request(url, headers=dict(UA, Accept="application/sparql-results+json"))
             with urllib.request.urlopen(req, timeout=60) as r:
                 rows = json.load(r)["results"]["bindings"]
         except Exception as e:
@@ -168,10 +200,34 @@ def lookup_countries():
         for tid in batch:
             lst = sorted(found.get(tid, []), key=lambda x: (-x["score"], x["name"]))
             known[tid] = {"countries": [{"code": x["code"], "name": x["name"]} for x in lst],
-                          "primary": lst[0]["code"] if lst else "", "checked": today, "v": 2}
+                          "primary": lst[0]["code"] if lst else "", "wiki": "", "checked": today, "v": 3}
+        # The English Wikipedia article for each film, then the Country line of its infobox
+        aq = """SELECT ?tmdb ?article WHERE {
+  VALUES ?tmdb { %s }
+  ?film wdt:P4947 ?tmdb . ?article schema:about ?film ; schema:isPartOf <https://en.wikipedia.org/> .
+}""" % " ".join('"%s"' % i for i in batch if i.isdigit())
+        try:
+            req = urllib.request.Request("https://query.wikidata.org/sparql?format=json&query=" + urllib.parse.quote(aq),
+                                         headers=dict(UA, Accept="application/sparql-results+json"))
+            with urllib.request.urlopen(req, timeout=60) as r:
+                arts = json.load(r)["results"]["bindings"]
+        except Exception as e:
+            print(f"Couldn't get Wikipedia articles: {e}")
+            arts = []
+        for row in arts:
+            tid = row["tmdb"]["value"]
+            if tid not in known:
+                continue
+            title = urllib.parse.unquote(row["article"]["value"].rsplit("/wiki/", 1)[-1]).replace("_", " ")
+            try:
+                known[tid]["wiki"] = wikipedia_country(title)
+                known[tid]["article"] = title
+            except Exception as e:
+                print(f"Couldn't read Wikipedia for {title}: {e}")
     with open(COUNTRIES, "w", encoding="utf-8") as f:
         json.dump(known, f, ensure_ascii=False, indent=1, sort_keys=True)
-    print(f"Countries: {sum(1 for v in known.values() if v['countries'])} of {len(known)} films found on Wikidata.")
+    print(f"Countries: {sum(1 for v in known.values() if v['countries'])} of {len(known)} films found on Wikidata, "
+          f"{sum(1 for v in known.values() if v.get('wiki'))} with a Wikipedia Country line.")
 
 try:
     lookup_countries()
