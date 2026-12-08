@@ -113,8 +113,8 @@ print(f"Read {ok} of {len(users)} feeds; {len(entries)} December entries stored.
 # Looks up each film's country of origin on Wikidata by its TMDB id. Free, no key.
 # Each film gets ONE main country. First choice: the "Country" line of the film's English
 # Wikipedia infobox ("wiki"; for several, the first one). Fallback ("primary"): among
-# Wikidata's countries of origin, the one whose official language the film is in, then
-# the director's. Results go to data/countries.json; unknown films are retried daily.
+# Wikidata's countries of origin, the one whose official language the film is in.
+# Results go to data/countries.json; unknown films are retried daily.
 COUNTRIES = "data/countries.json"
 # Countries that no longer exist -> today's country, so they land on the map
 UA = {"User-Agent": "movie-challenge-sync/1.0 (github.com/JKP1008shine/movie-challenge)"}
@@ -154,7 +154,7 @@ HISTORIC = {"Q15180": ("RUS", "Soviet Union"), "Q713750": ("DEU", "West Germany"
             "Q8680": ("GBR", "United Kingdom")}
 
 def wd_get(url, accept="application/json", tries=2):
-    """GET JSON from Wikidata/Wikipedia. On "too many requests", wait a minute and try once more."""
+    """GET JSON from Wikidata/Wikipedia. On "too many requests", wait a bit and try once more."""
     import time, urllib.error
     for n in range(tries):
         try:
@@ -163,116 +163,134 @@ def wd_get(url, accept="application/json", tries=2):
                 return json.load(r)
         except urllib.error.HTTPError as e:
             if e.code == 429 and n + 1 < tries:
-                print("Rate-limited; waiting a minute…")
-                time.sleep(65)
+                print("Rate-limited; waiting…")
+                time.sleep(20)
                 continue
             raise
 
 
+WD_API = "https://www.wikidata.org/w/api.php?format=json&"
+
+
+def claim_values(ent, prop):
+    """Values of a Wikidata statement (item ids or strings), skipping deprecated ones."""
+    out = []
+    for c in (ent.get("claims") or {}).get(prop, []):
+        if c.get("rank") == "deprecated":
+            continue
+        v = ((c.get("mainsnak") or {}).get("datavalue") or {}).get("value")
+        if isinstance(v, dict) and "id" in v:
+            out.append(v["id"])
+        elif isinstance(v, str):
+            out.append(v)
+    return out
+
+
+def get_entities(qids, props):
+    """wbgetentities in chunks of 50."""
+    import urllib.parse
+    ents = {}
+    qids = list(dict.fromkeys(qids))
+    for i in range(0, len(qids), 50):
+        part = qids[i:i + 50]
+        ents.update(wd_get(WD_API + "action=wbgetentities&props=" + urllib.parse.quote(props) +
+                           "&sitefilter=enwiki&languages=en&languagefallback=0&ids=" + "%7C".join(part)).get("entities", {}))
+    return ents
+
+
 def lookup_countries():
+    # Uses only Wikidata's regular API and Wikipedia (not the Wikidata query service, which
+    # often refuses requests from GitHub's shared servers).
     import urllib.parse, time
     known = json.load(open(COUNTRIES, encoding="utf-8")) if os.path.exists(COUNTRIES) else {}
     today = now[:10]
     ids = sorted({e.get("tmdbId") for e in entries.values() if e.get("tmdbId")})
-    # look up new films, everything after a format change, and films that came back empty (retried daily)
-    todo = [i for i in ids if i.isdigit() and (i not in known or known[i].get("v") != 5
-            or (not known[i].get("countries") and not known[i].get("titles") and known[i].get("checked") != today))]
+    # new films, everything after a format change, and films that came back empty (retried daily)
+    todo = [i for i in ids if i.isdigit() and (i not in known or known[i].get("v") != 6
+            or (not known[i].get("qid") and known[i].get("checked") != today))]
     if not todo:
         return
-    for start in range(0, len(todo), 50):
-        batch = todo[start:start + 50]
-        # 1) ONE query to the Wikidata query service (it allows very few requests during busy spells):
-        #    the film's Wikidata id and its countries of origin, scored for picking a main one.
-        q = """SELECT ?tmdb ?film ?c ?iso ?label (COUNT(DISTINCT ?lang) AS ?langs) (COUNT(DISTINCT ?dir) AS ?dirs) WHERE {
-  VALUES ?tmdb { %s }
-  ?film wdt:P4947 ?tmdb .
-  OPTIONAL {
-    ?film wdt:P495 ?c .
-    OPTIONAL { ?c wdt:P298 ?iso . }
-    OPTIONAL { ?c rdfs:label ?label . FILTER(LANG(?label) = "en") }
-    OPTIONAL { ?film wdt:P364 ?lang . ?c wdt:P37 ?lang . }
-    OPTIONAL { ?film wdt:P57 ?dir . ?dir wdt:P27 ?c . }
-  }
-} GROUP BY ?tmdb ?film ?c ?iso ?label""" % " ".join('"%s"' % i for i in batch)
+    # 1) Each film's Wikidata id, found by its TMDB id
+    qids = {}
+    for tid in todo:
+        time.sleep(0.2)
         try:
-            rows = wd_get("https://query.wikidata.org/sparql?format=json&query=" + urllib.parse.quote(q),
-                          "application/sparql-results+json")["results"]["bindings"]
+            hits = wd_get(WD_API + "action=query&list=search&srnamespace=0&srlimit=1&srsearch=" +
+                          urllib.parse.quote("haswbstatement:P4947=" + tid)).get("query", {}).get("search", [])
+            if hits:
+                qids[tid] = hits[0]["title"]
         except Exception as e:
-            print(f"Couldn't reach Wikidata: {e}")
-            return
-        found, qids = {}, {}
-        for row in rows:
-            tid = row["tmdb"]["value"]
-            qids[tid] = row["film"]["value"].rsplit("/", 1)[-1]
-            if "c" not in row:
+            print(f"Couldn't find TMDB {tid} on Wikidata: {e}")
+    for tid in todo:
+        known[tid] = {"countries": [], "primary": "", "wiki": "", "titles": [], "qid": qids.get(tid, ""),
+                      "checked": today, "v": 6}
+    if not qids:
+        print("No films found on Wikidata this time.")
+    else:
+        # 2) The films: titles (labels + aliases in every language), English Wikipedia article,
+        #    countries of origin (P495) and original language (P364). Fetched without the
+        #    languages filter so every title comes back.
+        films = {}
+        q = list(qids.values())
+        try:
+            for i in range(0, len(q), 50):
+                films.update(wd_get(WD_API + "action=wbgetentities&props=labels%7Caliases%7Csitelinks%7Cclaims"
+                                    "&sitefilter=enwiki&ids=" + "%7C".join(q[i:i + 50])).get("entities", {}))
+        except Exception as e:
+            print(f"Couldn't get films from Wikidata: {e}")
+        # 3) The countries: ISO code (P298), English name, official languages (P37)
+        cq = [c for ent in films.values() for c in claim_values(ent, "P495")]
+        try:
+            countries = get_entities(cq, "labels|claims") if cq else {}
+        except Exception as e:
+            print(f"Couldn't get countries from Wikidata: {e}")
+            countries = {}
+        for tid, qid in qids.items():
+            ent = films.get(qid)
+            if not ent:
                 continue
-            qid = row["c"]["value"].rsplit("/", 1)[-1]
-            code = row.get("iso", {}).get("value", "")
-            name = row.get("label", {}).get("value", "")
-            if qid in HISTORIC:
-                code, name = HISTORIC[qid][0], name or HISTORIC[qid][1]
-            if not code:
-                continue
-            score = 2 * int(row.get("langs", {}).get("value", "0")) + int(row.get("dirs", {}).get("value", "0"))
-            lst = found.setdefault(tid, [])
-            same = [x for x in lst if x["code"] == code]
-            if same:
-                same[0]["score"] = max(same[0]["score"], score)
-            else:
-                lst.append({"code": code, "name": name, "score": score})
-        for tid in batch:
-            lst = sorted(found.get(tid, []), key=lambda x: (-x["score"], x["name"]))
-            known[tid] = {"countries": [{"code": x["code"], "name": x["name"]} for x in lst],
-                          "primary": lst[0]["code"] if lst else "", "wiki": "", "titles": [],
-                          "qid": qids.get(tid, ""), "checked": today, "v": 5}
-
-        # 2) Wikidata's regular API (not rate-limited like the query service): every title the film
-        #    goes by (labels and aliases in all languages) and its English Wikipedia article.
-        by_qid = {q: t for t, q in qids.items()}
-        if by_qid:
-            try:
-                ents = wd_get("https://www.wikidata.org/w/api.php?action=wbgetentities&format=json"
-                              "&props=labels%7Caliases%7Csitelinks&sitefilter=enwiki&ids=" + "%7C".join(by_qid)).get("entities", {})
-            except Exception as e:
-                print(f"Couldn't get titles: {e}")
-                ents = {}
-                for tid in batch:
-                    known[tid]["wikiErr"] = ("titles: " + str(e))[:200]
-            for qid, ent in ents.items():
-                tid = by_qid.get(qid)
-                if not tid:
+            names = [v.get("value", "") for v in (ent.get("labels") or {}).values()]
+            for al in (ent.get("aliases") or {}).values():
+                names += [v.get("value", "") for v in al]
+            titles = []
+            for t in names:
+                t = t.strip()
+                # keep titles in Latin letters (others can't match what we type), no duplicates
+                if t and re.search(r"[A-Za-z]", t) and t.lower() not in [x.lower() for x in titles] and len(titles) < 40:
+                    titles.append(t)
+            known[tid]["titles"] = titles
+            art = ((ent.get("sitelinks") or {}).get("enwiki") or {}).get("title", "")
+            if art:
+                known[tid]["article"] = art
+            langs = set(claim_values(ent, "P364"))
+            lst = []
+            for cqid in claim_values(ent, "P495"):
+                cent = countries.get(cqid, {})
+                code = (claim_values(cent, "P298") or [""])[0]
+                name = ((cent.get("labels") or {}).get("en") or {}).get("value", "")
+                if cqid in HISTORIC:
+                    code, name = HISTORIC[cqid][0], name or HISTORIC[cqid][1]
+                if not code or any(x["code"] == code for x in lst):
                     continue
-                names = [v.get("value", "") for v in (ent.get("labels") or {}).values()]
-                for al in (ent.get("aliases") or {}).values():
-                    names += [v.get("value", "") for v in al]
-                titles = []
-                for t in names:
-                    t = t.strip()
-                    # keep titles written in Latin letters (others can't match what we type), no duplicates
-                    if t and re.search(r"[A-Za-z]", t) and t.lower() not in [x.lower() for x in titles] and len(titles) < 40:
-                        titles.append(t)
-                known[tid]["titles"] = titles
-                art = ((ent.get("sitelinks") or {}).get("enwiki") or {}).get("title", "")
-                if art:
-                    known[tid]["article"] = art
-
-        # 3) The Country line of each film's Wikipedia infobox
-        for tid in batch:
+                score = 2 * len(langs & set(claim_values(cent, "P37")))
+                lst.append({"code": code, "name": name, "score": score})
+            lst.sort(key=lambda x: (-x["score"], x["name"]))
+            known[tid]["countries"] = [{"code": x["code"], "name": x["name"]} for x in lst]
+            known[tid]["primary"] = lst[0]["code"] if lst else ""
+        # 4) The Country line of each film's Wikipedia infobox
+        for tid in todo:
             art = known[tid].get("article")
             if not art:
                 continue
             time.sleep(0.3)
             try:
                 known[tid]["wiki"] = wikipedia_country(art)
-                known[tid].pop("wikiErr", None)
             except Exception as e:
                 print(f"Couldn't read Wikipedia for {art}: {e}")
                 known[tid]["wikiErr"] = str(e)[:200]
-        if start + 50 < len(todo):
-            time.sleep(65)  # the query service allows about one request a minute when busy
     with open(COUNTRIES, "w", encoding="utf-8") as f:
         json.dump(known, f, ensure_ascii=False, indent=1, sort_keys=True)
-    print(f"Films: {len(known)}; with a country: {sum(1 for v in known.values() if v['countries'] or v.get('wiki'))}; "
+    print(f"Films: {len(known)}; on Wikidata: {sum(1 for v in known.values() if v.get('qid'))}; "
           f"with a Wikipedia Country line: {sum(1 for v in known.values() if v.get('wiki'))}; "
           f"with other titles: {sum(1 for v in known.values() if v.get('titles'))}.")
 
