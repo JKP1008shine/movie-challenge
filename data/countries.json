@@ -95,6 +95,18 @@
   "v": 3,
   "wiki": ""
  },
+ "55": {
+  "checked": "2026-12-08",
+  "countries": [
+   {
+    "code": "MEX",
+    "name": "Mexico"
+   }
+  ],
+  "primary": "MEX",
+  "v": 3,
+  "wiki": ""
+ },
  "680": {
   "checked": "2026-12-07",
   "countries": [
