@@ -153,36 +153,59 @@ HISTORIC = {"Q15180": ("RUS", "Soviet Union"), "Q713750": ("DEU", "West Germany"
             "Q33946": ("CZE", "Czechoslovakia"), "Q83286": ("SRB", "Yugoslavia"), "Q36704": ("SRB", "Yugoslavia"),
             "Q8680": ("GBR", "United Kingdom")}
 
+def wd_get(url, accept="application/json", tries=2):
+    """GET JSON from Wikidata/Wikipedia. On "too many requests", wait a minute and try once more."""
+    import time, urllib.error
+    for n in range(tries):
+        try:
+            req = urllib.request.Request(url, headers=dict(UA, Accept=accept))
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return json.load(r)
+        except urllib.error.HTTPError as e:
+            if e.code == 429 and n + 1 < tries:
+                print("Rate-limited; waiting a minute…")
+                time.sleep(65)
+                continue
+            raise
+
+
 def lookup_countries():
-    import urllib.parse
+    import urllib.parse, time
     known = json.load(open(COUNTRIES, encoding="utf-8")) if os.path.exists(COUNTRIES) else {}
     today = now[:10]
     ids = sorted({e.get("tmdbId") for e in entries.values() if e.get("tmdbId")})
-    todo = [i for i in ids if i not in known or known[i].get("v") != 4
-            or (not known[i].get("countries") and known[i].get("checked") != today)]
+    # look up new films, everything after a format change, and films that came back empty (retried daily)
+    todo = [i for i in ids if i.isdigit() and (i not in known or known[i].get("v") != 5
+            or (not known[i].get("countries") and not known[i].get("titles") and known[i].get("checked") != today))]
     if not todo:
         return
     for start in range(0, len(todo), 50):
         batch = todo[start:start + 50]
-        q = """SELECT ?tmdb ?c ?iso ?label (COUNT(DISTINCT ?lang) AS ?langs) (COUNT(DISTINCT ?dir) AS ?dirs) WHERE {
+        # 1) ONE query to the Wikidata query service (it allows very few requests during busy spells):
+        #    the film's Wikidata id and its countries of origin, scored for picking a main one.
+        q = """SELECT ?tmdb ?film ?c ?iso ?label (COUNT(DISTINCT ?lang) AS ?langs) (COUNT(DISTINCT ?dir) AS ?dirs) WHERE {
   VALUES ?tmdb { %s }
-  ?film wdt:P4947 ?tmdb ; wdt:P495 ?c .
-  OPTIONAL { ?c wdt:P298 ?iso . }
-  OPTIONAL { ?c rdfs:label ?label . FILTER(LANG(?label) = "en") }
-  OPTIONAL { ?film wdt:P364 ?lang . ?c wdt:P37 ?lang . }
-  OPTIONAL { ?film wdt:P57 ?dir . ?dir wdt:P27 ?c . }
-} GROUP BY ?tmdb ?c ?iso ?label""" % " ".join('"%s"' % i for i in batch if i.isdigit())
-        url = "https://query.wikidata.org/sparql?format=json&query=" + urllib.parse.quote(q)
+  ?film wdt:P4947 ?tmdb .
+  OPTIONAL {
+    ?film wdt:P495 ?c .
+    OPTIONAL { ?c wdt:P298 ?iso . }
+    OPTIONAL { ?c rdfs:label ?label . FILTER(LANG(?label) = "en") }
+    OPTIONAL { ?film wdt:P364 ?lang . ?c wdt:P37 ?lang . }
+    OPTIONAL { ?film wdt:P57 ?dir . ?dir wdt:P27 ?c . }
+  }
+} GROUP BY ?tmdb ?film ?c ?iso ?label""" % " ".join('"%s"' % i for i in batch)
         try:
-            req = urllib.request.Request(url, headers=dict(UA, Accept="application/sparql-results+json"))
-            with urllib.request.urlopen(req, timeout=60) as r:
-                rows = json.load(r)["results"]["bindings"]
+            rows = wd_get("https://query.wikidata.org/sparql?format=json&query=" + urllib.parse.quote(q),
+                          "application/sparql-results+json")["results"]["bindings"]
         except Exception as e:
             print(f"Couldn't reach Wikidata: {e}")
             return
-        found = {}
+        found, qids = {}, {}
         for row in rows:
             tid = row["tmdb"]["value"]
+            qids[tid] = row["film"]["value"].rsplit("/", 1)[-1]
+            if "c" not in row:
+                continue
             qid = row["c"]["value"].rsplit("/", 1)[-1]
             code = row.get("iso", {}).get("value", "")
             name = row.get("label", {}).get("value", "")
@@ -200,61 +223,58 @@ def lookup_countries():
         for tid in batch:
             lst = sorted(found.get(tid, []), key=lambda x: (-x["score"], x["name"]))
             known[tid] = {"countries": [{"code": x["code"], "name": x["name"]} for x in lst],
-                          "primary": lst[0]["code"] if lst else "", "wiki": "", "titles": [], "checked": today, "v": 4}
-        # Other titles each film goes by, so "The Kingdom of Diamonds" on Letterboxd matches
-        # "Hirak Rajar Deshe" on a list. Labels and aliases in every language, plus the original title.
-        import time
-        time.sleep(1)
-        tq = """SELECT ?tmdb ?t WHERE {
-  VALUES ?tmdb { %s }
-  ?film wdt:P4947 ?tmdb .
-  { ?film rdfs:label ?t } UNION { ?film skos:altLabel ?t } UNION { ?film wdt:P1476 ?t }
-}""" % " ".join('"%s"' % i for i in batch if i.isdigit())
-        try:
-            req = urllib.request.Request("https://query.wikidata.org/sparql?format=json&query=" + urllib.parse.quote(tq),
-                                         headers=dict(UA, Accept="application/sparql-results+json"))
-            with urllib.request.urlopen(req, timeout=60) as r:
-                for row in json.load(r)["results"]["bindings"]:
-                    tid, t = row["tmdb"]["value"], row["t"]["value"].strip()
-                    lst = known.get(tid, {}).setdefault("titles", [])
-                    # keep titles written in Latin letters (others can't match what we type), no duplicates
-                    if tid in known and re.search(r"[A-Za-z]", t) and t.lower() not in [x.lower() for x in lst] and len(lst) < 40:
-                        lst.append(t)
-        except Exception as e:
-            print(f"Couldn't get other titles: {e}")
-        # The English Wikipedia article for each film, then the Country line of its infobox
-        time.sleep(1)
-        aq = """SELECT ?tmdb ?article WHERE {
-  VALUES ?tmdb { %s }
-  ?film wdt:P4947 ?tmdb . ?article schema:about ?film ; schema:isPartOf <https://en.wikipedia.org/> .
-}""" % " ".join('"%s"' % i for i in batch if i.isdigit())
-        try:
-            req = urllib.request.Request("https://query.wikidata.org/sparql?format=json&query=" + urllib.parse.quote(aq),
-                                         headers=dict(UA, Accept="application/sparql-results+json"))
-            with urllib.request.urlopen(req, timeout=60) as r:
-                arts = json.load(r)["results"]["bindings"]
-        except Exception as e:
-            print(f"Couldn't get Wikipedia articles: {e}")
-            for tid in batch:
-                if tid in known:
-                    known[tid]["wikiErr"] = ("articles: " + str(e))[:200]
-            arts = []
-        for row in arts:
-            tid = row["tmdb"]["value"]
-            if tid not in known:
-                continue
-            title = urllib.parse.unquote(row["article"]["value"].rsplit("/wiki/", 1)[-1]).replace("_", " ")
-            known[tid]["article"] = title
-            time.sleep(0.5)
+                          "primary": lst[0]["code"] if lst else "", "wiki": "", "titles": [],
+                          "qid": qids.get(tid, ""), "checked": today, "v": 5}
+
+        # 2) Wikidata's regular API (not rate-limited like the query service): every title the film
+        #    goes by (labels and aliases in all languages) and its English Wikipedia article.
+        by_qid = {q: t for t, q in qids.items()}
+        if by_qid:
             try:
-                known[tid]["wiki"] = wikipedia_country(title)
+                ents = wd_get("https://www.wikidata.org/w/api.php?action=wbgetentities&format=json"
+                              "&props=labels%7Caliases%7Csitelinks&sitefilter=enwiki&ids=" + "%7C".join(by_qid)).get("entities", {})
             except Exception as e:
-                print(f"Couldn't read Wikipedia for {title}: {e}")
+                print(f"Couldn't get titles: {e}")
+                ents = {}
+                for tid in batch:
+                    known[tid]["wikiErr"] = ("titles: " + str(e))[:200]
+            for qid, ent in ents.items():
+                tid = by_qid.get(qid)
+                if not tid:
+                    continue
+                names = [v.get("value", "") for v in (ent.get("labels") or {}).values()]
+                for al in (ent.get("aliases") or {}).values():
+                    names += [v.get("value", "") for v in al]
+                titles = []
+                for t in names:
+                    t = t.strip()
+                    # keep titles written in Latin letters (others can't match what we type), no duplicates
+                    if t and re.search(r"[A-Za-z]", t) and t.lower() not in [x.lower() for x in titles] and len(titles) < 40:
+                        titles.append(t)
+                known[tid]["titles"] = titles
+                art = ((ent.get("sitelinks") or {}).get("enwiki") or {}).get("title", "")
+                if art:
+                    known[tid]["article"] = art
+
+        # 3) The Country line of each film's Wikipedia infobox
+        for tid in batch:
+            art = known[tid].get("article")
+            if not art:
+                continue
+            time.sleep(0.3)
+            try:
+                known[tid]["wiki"] = wikipedia_country(art)
+                known[tid].pop("wikiErr", None)
+            except Exception as e:
+                print(f"Couldn't read Wikipedia for {art}: {e}")
                 known[tid]["wikiErr"] = str(e)[:200]
+        if start + 50 < len(todo):
+            time.sleep(65)  # the query service allows about one request a minute when busy
     with open(COUNTRIES, "w", encoding="utf-8") as f:
         json.dump(known, f, ensure_ascii=False, indent=1, sort_keys=True)
-    print(f"Countries: {sum(1 for v in known.values() if v['countries'])} of {len(known)} films found on Wikidata, "
-          f"{sum(1 for v in known.values() if v.get('wiki'))} with a Wikipedia Country line.")
+    print(f"Films: {len(known)}; with a country: {sum(1 for v in known.values() if v['countries'] or v.get('wiki'))}; "
+          f"with a Wikipedia Country line: {sum(1 for v in known.values() if v.get('wiki'))}; "
+          f"with other titles: {sum(1 for v in known.values() if v.get('titles'))}.")
 
 try:
     lookup_countries()
