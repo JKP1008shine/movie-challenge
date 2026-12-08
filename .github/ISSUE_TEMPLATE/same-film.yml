@@ -1,0 +1,25 @@
+name: "🔗 Same film, different title"
+description: "A film you logged isn't ticking on a list or in picks because it's written under another title (English vs original, a different spelling). Link the two here."
+title: "[Same film] "
+labels: ["same-film"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The site already tries a film's other titles from Wikidata, so try this only if it still isn't ticking after the next hourly sync. Either of you can file it. Only link titles of the **same film**; your opponent can see every link and dispute it.
+  - type: input
+    id: logged
+    attributes:
+      label: Title as logged on Letterboxd
+      description: As it shows in the Film log.
+      placeholder: "The Kingdom of Diamonds (1980)"
+    validations:
+      required: true
+  - type: input
+    id: listed
+    attributes:
+      label: Title on the list or picks
+      description: As it's written on the watchlist or in the picks.
+      placeholder: "Heerak Rajar Deshe (1980)"
+    validations:
+      required: true

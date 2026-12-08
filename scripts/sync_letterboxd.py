@@ -158,7 +158,7 @@ def lookup_countries():
     known = json.load(open(COUNTRIES, encoding="utf-8")) if os.path.exists(COUNTRIES) else {}
     today = now[:10]
     ids = sorted({e.get("tmdbId") for e in entries.values() if e.get("tmdbId")})
-    todo = [i for i in ids if i not in known or known[i].get("v") != 3
+    todo = [i for i in ids if i not in known or known[i].get("v") != 4
             or (not known[i].get("countries") and known[i].get("checked") != today)]
     if not todo:
         return
@@ -200,8 +200,30 @@ def lookup_countries():
         for tid in batch:
             lst = sorted(found.get(tid, []), key=lambda x: (-x["score"], x["name"]))
             known[tid] = {"countries": [{"code": x["code"], "name": x["name"]} for x in lst],
-                          "primary": lst[0]["code"] if lst else "", "wiki": "", "checked": today, "v": 3}
+                          "primary": lst[0]["code"] if lst else "", "wiki": "", "titles": [], "checked": today, "v": 4}
+        # Other titles each film goes by, so "The Kingdom of Diamonds" on Letterboxd matches
+        # "Hirak Rajar Deshe" on a list. Labels and aliases in every language, plus the original title.
+        import time
+        time.sleep(1)
+        tq = """SELECT ?tmdb ?t WHERE {
+  VALUES ?tmdb { %s }
+  ?film wdt:P4947 ?tmdb .
+  { ?film rdfs:label ?t } UNION { ?film skos:altLabel ?t } UNION { ?film wdt:P1476 ?t }
+}""" % " ".join('"%s"' % i for i in batch if i.isdigit())
+        try:
+            req = urllib.request.Request("https://query.wikidata.org/sparql?format=json&query=" + urllib.parse.quote(tq),
+                                         headers=dict(UA, Accept="application/sparql-results+json"))
+            with urllib.request.urlopen(req, timeout=60) as r:
+                for row in json.load(r)["results"]["bindings"]:
+                    tid, t = row["tmdb"]["value"], row["t"]["value"].strip()
+                    lst = known.get(tid, {}).setdefault("titles", [])
+                    # keep titles written in Latin letters (others can't match what we type), no duplicates
+                    if tid in known and re.search(r"[A-Za-z]", t) and t.lower() not in [x.lower() for x in lst] and len(lst) < 40:
+                        lst.append(t)
+        except Exception as e:
+            print(f"Couldn't get other titles: {e}")
         # The English Wikipedia article for each film, then the Country line of its infobox
+        time.sleep(1)
         aq = """SELECT ?tmdb ?article WHERE {
   VALUES ?tmdb { %s }
   ?film wdt:P4947 ?tmdb . ?article schema:about ?film ; schema:isPartOf <https://en.wikipedia.org/> .
@@ -213,17 +235,22 @@ def lookup_countries():
                 arts = json.load(r)["results"]["bindings"]
         except Exception as e:
             print(f"Couldn't get Wikipedia articles: {e}")
+            for tid in batch:
+                if tid in known:
+                    known[tid]["wikiErr"] = ("articles: " + str(e))[:200]
             arts = []
         for row in arts:
             tid = row["tmdb"]["value"]
             if tid not in known:
                 continue
             title = urllib.parse.unquote(row["article"]["value"].rsplit("/wiki/", 1)[-1]).replace("_", " ")
+            known[tid]["article"] = title
+            time.sleep(0.5)
             try:
                 known[tid]["wiki"] = wikipedia_country(title)
-                known[tid]["article"] = title
             except Exception as e:
                 print(f"Couldn't read Wikipedia for {title}: {e}")
+                known[tid]["wikiErr"] = str(e)[:200]
     with open(COUNTRIES, "w", encoding="utf-8") as f:
         json.dump(known, f, ensure_ascii=False, indent=1, sort_keys=True)
     print(f"Countries: {sum(1 for v in known.values() if v['countries'])} of {len(known)} films found on Wikidata, "

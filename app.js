@@ -59,6 +59,7 @@
   $("lnkBonus").href = base + "bonus.yml";
   $("lnkSpot").href = base + "spot-check.yml";
   $("lnkCountry").href = base + "country.yml";
+  $("lnkSame").href = base + "same-film.yml";
   $("lnkPay").href = base + "payment.yml";
   $("lnkViol").href = base + "violation.yml";
   $("lnkList").href = base + "watchlist.yml";
@@ -174,8 +175,8 @@
     if (f.failed || f.copied || f.removed) return false;
     var wi = weekIndex(f.date); if (wi < 0) return false;
     var n = norm(f.title), wl = effective("lists", f.player, wi);
-    if (wl && wl.items.some(function (it) { return it.theme && sameFilm(it.title, f.title); })) return true;
-    return picksFor(f.player).some(function (pk) { return pk.week === wi && pk.theme && !pk.vetoed && sameFilm(pk.title, f.title); });
+    if (wl && wl.items.some(function (it) { return it.theme && filmMatches(f, it.title); })) return true;
+    return picksFor(f.player).some(function (pk) { return pk.week === wi && pk.theme && !pk.vetoed && filmMatches(f, pk.title); });
   }
   function norm(t) { return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\(\s*\d{4}\s*\)/g, "").replace(/[^a-z0-9]+/g, " ").replace(/^\s*the\s+/, "").trim(); }
   // Forgiving title match: ignores punctuation, accents, "The", years and "directed by …";
@@ -215,14 +216,26 @@
       return allow > 0 && editDistance(x, y) <= allow;
     }); });
   }
-  function watchedBy(key, title) { return !!norm(title) && S.films.some(function (f) { return f.player === key && !f.copied && sameFilm(f.title, title); }); }
+  // Does a logged film match a title typed on a list, in picks or in a form? Also tries the other
+  // titles the film goes by on Wikidata (original-language title, English title, other spellings),
+  // and any "Same film, different title" entries.
+  function altTitles(f) { var w = f.tmdb && S.ctry ? S.ctry[f.tmdb] : null; return (w && w.titles) || []; }
+  function filmMatches(f, title) {
+    if (!norm(title)) return false;
+    if (sameFilm(f.title, title)) return true;
+    if (altTitles(f).some(function (a) { return sameFilm(a, title); })) return true;
+    return (S.sameFilms || []).some(function (x) {
+      return (sameFilm(x.a, f.title) && sameFilm(x.b, title)) || (sameFilm(x.b, f.title) && sameFilm(x.a, title));
+    });
+  }
+  function watchedBy(key, title) { return !!norm(title) && S.films.some(function (f) { return f.player === key && !f.copied && filmMatches(f, title); }); }
   function checked(text, word) {
     var lines = String(text || "").split("\n");
     for (var i = 0; i < lines.length; i++) { var l = lines[i].toLowerCase(); if (l.indexOf("[x]") >= 0 && l.indexOf(word) >= 0) return true; }
     return false;
   }
   function classify(issues) {
-    var films = [], bonuses = [], spots = [], payments = [], violations = [], lists = [], picks = [], vetoes = [], countryFixes = [], ignored = 0;
+    var films = [], bonuses = [], spots = [], payments = [], violations = [], lists = [], picks = [], vetoes = [], countryFixes = [], sameFilms = [], ignored = 0;
     issues.forEach(function (is) {
       if (is.pull_request) return;
       var player = playerOf(is.user && is.user.login);
@@ -230,10 +243,12 @@
       var base = { num: is.number, url: is.html_url, player: player, at: is.created_at || "" };
       var isFilm = "movie" in sec, isBonus = "what are you claiming?" in sec, isPay = "amount paid (₹)" in sec, isViol = "what's the violation?" in sec;
       var isSpot = !isViol && ("film issue number" in sec || "film id" in sec);
-      var isList = "theme films" in sec, isPicks = "pick 1" in sec, isVeto = "film you're vetoing" in sec, isCountry = "country of origin" in sec;
-      if (!isFilm && !isBonus && !isSpot && !isPay && !isViol && !isList && !isPicks && !isVeto && !isCountry) return;
+      var isList = "theme films" in sec, isPicks = "pick 1" in sec, isVeto = "film you're vetoing" in sec, isCountry = "country of origin" in sec, isSame = "title on the list or picks" in sec;
+      if (!isFilm && !isBonus && !isSpot && !isPay && !isViol && !isList && !isPicks && !isVeto && !isCountry && !isSame) return;
       if (!player) { ignored++; return; }
-      if (isCountry) {
+      if (isSame) {
+        sameFilms.push(Object.assign(base, { a: String(sec["title as logged on letterboxd"] || "").trim().slice(0, 200), b: String(sec["title on the list or picks"] || "").trim().slice(0, 200) }));
+      } else if (isCountry) {
         countryFixes.push(Object.assign(base, { film: String(sec["film for the map"] || "").trim().slice(0, 200),
           names: String(sec["country of origin"] || "").split(/,|;|\/|\band\b|&/i).map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 8) }));
       } else if (isFilm) {
@@ -298,11 +313,12 @@
       else v.valid = true;
     });
     S.lists = lists; S.picks = picks; S.vetoes = vetoes;
+    S.sameFilms = sameFilms.filter(function (x) { return norm(x.a) && norm(x.b); });
     // "Assigned" only counts if the film is one of the opponent's picks (not vetoed)
     var pickCache = {};
     films.forEach(function (f) {
       var pl = pickCache[f.player] || (pickCache[f.player] = picksFor(f.player));
-      f.assigned = pl.some(function (pk) { return !pk.vetoed && sameFilm(pk.title, f.title); });
+      f.assigned = pl.some(function (pk) { return !pk.vetoed && filmMatches(f, pk.title); });
     });
     countryFixes.sort(function (a, b) { return a.at.localeCompare(b.at); });
     S.countryFixes = countryFixes;
@@ -334,7 +350,7 @@
     fs.forEach(function (f) { var wi = weekIndex(f.date); if (wi < 0) return; films += filmValue(f); pts += filmPoints(f); weeks[wi].count += filmValue(f); if (themeFit(f)) weeks[wi].theme++; });
     // Picks: watch at least (picks given - 3), i.e. 9 of 12; -3 points per pick short, counted after the last week
     var pl = picksFor(key).filter(function (x) { return !x.vetoed; });
-    var pw = pl.filter(function (x) { return fs.some(function (f) { return weekIndex(f.date) >= 0 && !f.failed && !f.copied && !f.removed && sameFilm(f.title, x.title); }); }).length;
+    var pw = pl.filter(function (x) { return fs.some(function (f) { return weekIndex(f.date) >= 0 && !f.failed && !f.copied && !f.removed && filmMatches(f, x.title); }); }).length;
     var pneed = Math.max(0, pl.length - PICKS_SPARE), pshort = today > END ? Math.max(0, pneed - pw) : 0;
     var missed = 0, owes = 0, themeBonus = 0;
     weeks.forEach(function (w, i) {
@@ -672,7 +688,7 @@
       if (link.indexOf("letterboxd.com/") >= 0) {
         var slug = (link.match(/\/film\/([^\/]+)/) || [])[1];
         if (slug && f.url && String(f.url).toLowerCase().indexOf("/film/" + slug + "/") >= 0) fix = x;
-      } else if (sameFilm(x.film, f.title)) fix = x;
+      } else if (filmMatches(f, x.film)) fix = x;
     }
     // One country per film: the first one named in a fix, else the main country from Wikidata
     if (fix && fix.names.length) { var n0 = fix.names[0], c0 = codeForName(n0); return [{ code: c0 || "?" + norm(n0), name: c0 ? countryIndex().names[c0] : n0 }]; }
@@ -799,10 +815,12 @@
     }
     var lockedP = fetch("locked/locks.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
     var lbP = fetch("data/letterboxd.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
-    fetch("data/countries.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
-      .then(function (c) { S.ctry = c || {}; return S.world || fetch("assets/world.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); })
-      .then(function (w) { S.world = w; renderMap(); });
-    Promise.all([page(1), lockedP, lbP]).then(function (res) {
+    // film info from Wikidata: countries for the map, and other titles a film goes by (for matching)
+    var ctryP = fetch("data/countries.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+      .then(function (c) { S.ctry = c || {}; });
+    if (!S.world) fetch("assets/world.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+      .then(function (w) { S.world = w; S.ctryIdx = null; renderMap(); });
+    Promise.all([page(1), lockedP, lbP, ctryP]).then(function (res) {
       S.locks = res[1]; S.lb = res[2];
       classify(all); S.loaded = true; S.updated = new Date();
       try { localStorage.setItem(CACHE, JSON.stringify(all)); } catch (e) {}
@@ -811,7 +829,7 @@
       S.error = e.message === "rate" ? "GitHub is limiting requests from this network for a bit. Showing the last saved scores; try Refresh in a few minutes."
         : e.message === "notfound" ? "Can't find the repo " + REPO + ". It must be public, and the name in config.js must match."
         : "Couldn't reach GitHub. Showing the last saved scores.";
-      return Promise.all([lockedP, lbP]).then(function (r2) {
+      return Promise.all([lockedP, lbP, ctryP]).then(function (r2) {
         S.locks = r2[0]; S.lb = r2[1];
         try { var c = JSON.parse(localStorage.getItem(CACHE) || "null"); classify(c || []); } catch (x) {}
       });
