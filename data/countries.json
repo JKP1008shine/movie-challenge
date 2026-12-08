@@ -1,6 +1,6 @@
 {
  "11305": {
-  "checked": "2026-12-07",
+  "checked": "2026-12-08",
   "countries": [
    {
     "code": "JPN",
@@ -12,11 +12,13 @@
    }
   ],
   "primary": "JPN",
-  "v": 3,
-  "wiki": ""
+  "titles": [],
+  "v": 4,
+  "wiki": "",
+  "wikiErr": "articles: HTTP Error 429: Aggressively rate-limiting to 1 req / min - this rule was created during active wdqs outage (797a132)"
  },
  "1483525": {
-  "checked": "2026-12-07",
+  "checked": "2026-12-08",
   "countries": [
    {
     "code": "KOR",
@@ -24,11 +26,13 @@
    }
   ],
   "primary": "KOR",
-  "v": 3,
-  "wiki": ""
+  "titles": [],
+  "v": 4,
+  "wiki": "",
+  "wikiErr": "articles: HTTP Error 429: Aggressively rate-limiting to 1 req / min - this rule was created during active wdqs outage (797a132)"
  },
  "1765072": {
-  "checked": "2026-12-07",
+  "checked": "2026-12-08",
   "countries": [
    {
     "code": "USA",
@@ -36,11 +40,13 @@
    }
   ],
   "primary": "USA",
-  "v": 3,
-  "wiki": ""
+  "titles": [],
+  "v": 4,
+  "wiki": "",
+  "wikiErr": "articles: HTTP Error 429: Aggressively rate-limiting to 1 req / min - this rule was created during active wdqs outage (797a132)"
  },
  "2056": {
-  "checked": "2026-12-07",
+  "checked": "2026-12-08",
   "countries": [
    {
     "code": "USA",
@@ -48,8 +54,10 @@
    }
   ],
   "primary": "USA",
-  "v": 3,
-  "wiki": ""
+  "titles": [],
+  "v": 4,
+  "wiki": "",
+  "wikiErr": "articles: HTTP Error 429: Aggressively rate-limiting to 1 req / min - this rule was created during active wdqs outage (797a132)"
  },
  "206789": {
   "checked": "2026-12-08",
@@ -60,11 +68,13 @@
    }
   ],
   "primary": "IND",
-  "v": 3,
-  "wiki": ""
+  "titles": [],
+  "v": 4,
+  "wiki": "",
+  "wikiErr": "articles: HTTP Error 429: Aggressively rate-limiting to 1 req / min - this rule was created during active wdqs outage (797a132)"
  },
  "423447": {
-  "checked": "2026-12-07",
+  "checked": "2026-12-08",
   "countries": [
    {
     "code": "IND",
@@ -72,11 +82,13 @@
    }
   ],
   "primary": "IND",
-  "v": 3,
-  "wiki": ""
+  "titles": [],
+  "v": 4,
+  "wiki": "",
+  "wikiErr": "articles: HTTP Error 429: Aggressively rate-limiting to 1 req / min - this rule was created during active wdqs outage (797a132)"
  },
  "45129": {
-  "checked": "2026-12-07",
+  "checked": "2026-12-08",
   "countries": [
    {
     "code": "IND",
@@ -92,11 +104,13 @@
    }
   ],
   "primary": "IND",
-  "v": 3,
-  "wiki": ""
+  "titles": [],
+  "v": 4,
+  "wiki": "",
+  "wikiErr": "articles: HTTP Error 429: Aggressively rate-limiting to 1 req / min - this rule was created during active wdqs outage (797a132)"
  },
  "45316": {
-  "checked": "2026-12-07",
+  "checked": "2026-12-08",
   "countries": [
    {
     "code": "IND",
@@ -104,8 +118,10 @@
    }
   ],
   "primary": "IND",
-  "v": 3,
-  "wiki": ""
+  "titles": [],
+  "v": 4,
+  "wiki": "",
+  "wikiErr": "articles: HTTP Error 429: Aggressively rate-limiting to 1 req / min - this rule was created during active wdqs outage (797a132)"
  },
  "55": {
   "checked": "2026-12-08",
@@ -116,11 +132,13 @@
    }
   ],
   "primary": "MEX",
-  "v": 3,
-  "wiki": ""
+  "titles": [],
+  "v": 4,
+  "wiki": "",
+  "wikiErr": "articles: HTTP Error 429: Aggressively rate-limiting to 1 req / min - this rule was created during active wdqs outage (797a132)"
  },
  "680": {
-  "checked": "2026-12-07",
+  "checked": "2026-12-08",
   "countries": [
    {
     "code": "USA",
@@ -128,11 +146,13 @@
    }
   ],
   "primary": "USA",
-  "v": 3,
-  "wiki": ""
+  "titles": [],
+  "v": 4,
+  "wiki": "",
+  "wikiErr": "articles: HTTP Error 429: Aggressively rate-limiting to 1 req / min - this rule was created during active wdqs outage (797a132)"
  },
  "79731": {
-  "checked": "2026-12-07",
+  "checked": "2026-12-08",
   "countries": [
    {
     "code": "IND",
@@ -140,7 +160,9 @@
    }
   ],
   "primary": "IND",
-  "v": 3,
-  "wiki": ""
+  "titles": [],
+  "v": 4,
+  "wiki": "",
+  "wikiErr": "articles: HTTP Error 429: Aggressively rate-limiting to 1 req / min - this rule was created during active wdqs outage (797a132)"
  }
 }
