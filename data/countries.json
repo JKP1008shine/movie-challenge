@@ -121,6 +121,27 @@
   "v": 6,
   "wiki": "India"
  },
+ "274817": {
+  "article": "Wood Job!",
+  "checked": "2026-12-09",
+  "countries": [
+   {
+    "code": "JPN",
+    "name": "Japan"
+   }
+  ],
+  "primary": "JPN",
+  "qid": "Q17226542",
+  "titles": [
+   "Wood Job!",
+   "Vào rừng! ~ Chuyện vặt mỗi ngày ở xã Kamusari",
+   "Wood Job!: Kamusari Nânâ Nichijô",
+   "Wood Job!: The Easy Life in Kamusari",
+   "WOOD JOB! 〜神去なあなあ日常〜"
+  ],
+  "v": 6,
+  "wiki": "Japan"
+ },
  "423447": {
   "article": "Colours of Innocence",
   "checked": "2026-12-08",
@@ -184,6 +205,50 @@
   ],
   "v": 6,
   "wiki": "India"
+ },
+ "499": {
+  "article": "Cléo from 5 to 7",
+  "checked": "2026-12-09",
+  "countries": [
+   {
+    "code": "FRA",
+    "name": "France"
+   },
+   {
+    "code": "ITA",
+    "name": "Italy"
+   }
+  ],
+  "primary": "FRA",
+  "qid": "Q1199628",
+  "titles": [
+   "Cléo de 5 à 7",
+   "Mittwoch zwischen 5 und 7",
+   "Cléo from 5 to 7",
+   "Cleo de 5 a 7",
+   "Cléo Beşten Yediye",
+   "Cléo viidestä seitsemään",
+   "Cléo från 5 till 7",
+   "Cleo dalle 5 alle 7",
+   "Cleo fra 5 til 7",
+   "Cleo od 5 do 7",
+   "Cleo de la 5 la 7",
+   "Cléo od pěti do sedmi",
+   "Cleo from 5 to 7",
+   "Cléo das 5 às 7",
+   "Duas horas da vida de uma mulher",
+   "Cleo - Mittwoch zwischen 5 und 7",
+   "Cleo – Mittwoch zwischen 5 und 7",
+   "Cléo de cinq à sept",
+   "Cleo de 5 à 7",
+   "Cleo Beşten Yediye",
+   "Beşten Yediye Cléo",
+   "5'ten 7'ye Cleo",
+   "Cleo viidestä seitsemään",
+   "Cleo od piątej do siódmej"
+  ],
+  "v": 6,
+  "wiki": "France"
  },
  "55": {
   "article": "Amores perros",
