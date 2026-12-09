@@ -259,12 +259,21 @@
   "wikiErr": "HTTP Error 429: Too Many Requests"
  },
  "79731": {
-  "checked": "2026-12-08",
-  "countries": [],
-  "primary": "",
-  "qid": "",
-  "titles": [],
+  "article": "Suraj Ka Satvan Ghoda",
+  "checked": "2026-12-09",
+  "countries": [
+   {
+    "code": "IND",
+    "name": "India"
+   }
+  ],
+  "primary": "IND",
+  "qid": "Q7645326",
+  "titles": [
+   "Suraj Ka Satvan Ghoda",
+   "Sūraj kā sātavā̃ ghoṛā"
+  ],
   "v": 6,
-  "wiki": ""
+  "wiki": "India"
  }
 }
