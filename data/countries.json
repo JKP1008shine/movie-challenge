@@ -323,6 +323,54 @@
   "wiki": "",
   "wikiErr": "HTTP Error 429: Too Many Requests"
  },
+ "588182": {
+  "article": "Compartment No. 6",
+  "checked": "2026-12-10",
+  "countries": [
+   {
+    "code": "FIN",
+    "name": "Finland"
+   },
+   {
+    "code": "RUS",
+    "name": "Russia"
+   },
+   {
+    "code": "EST",
+    "name": "Estonia"
+   },
+   {
+    "code": "DEU",
+    "name": "Germany"
+   }
+  ],
+  "primary": "FIN",
+  "qid": "Q107092356",
+  "titles": [
+   "Hytti nro 6",
+   "Compartment No. 6",
+   "Compartiment n° 6",
+   "Scompartimento n. 6 - In viaggio con il destino",
+   "Kupee nr 6",
+   "Kupé nr 6",
+   "Abteil Nr. 6",
+   "Compartiment nº6",
+   "コンパートメントNo.6",
+   "Kupe nummer 6",
+   "Kupeo Ne. 6",
+   "Compartment N. 6",
+   "6 Numaralı Kompartman",
+   "Kupe br. 6",
+   "Kupé č. 6",
+   "Przedział nr 6",
+   "Kupe broj 6",
+   "Scompartimento nº 6 - In viaggio con il destino",
+   "Scompartimento n. 6",
+   "Scompartimento nº 6"
+  ],
+  "v": 6,
+  "wiki": "Finland"
+ },
  "680": {
   "article": "Pulp Fiction",
   "checked": "2026-12-08",
