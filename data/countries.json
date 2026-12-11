@@ -78,7 +78,7 @@
   "wiki": "South Korea"
  },
  "1576389": {
-  "checked": "2026-12-10",
+  "checked": "2026-12-11",
   "countries": [],
   "primary": "",
   "qid": "",
@@ -286,6 +286,58 @@
   ],
   "v": 6,
   "wiki": "France"
+ },
+ "5156": {
+  "article": "Bicycle Thieves",
+  "checked": "2026-12-11",
+  "countries": [
+   {
+    "code": "ITA",
+    "name": "Italy"
+   }
+  ],
+  "primary": "ITA",
+  "qid": "Q172837",
+  "titles": [
+   "Złodzieje rowerów",
+   "Le Voleur de bicyclette",
+   "Ladri di biciclette",
+   "Biciklitolvajok",
+   "Fahrraddiebe",
+   "Cykeltjuven",
+   "Bicycle Thieves",
+   "Bisiklet Hırsızları",
+   "El lladre de bicicletes",
+   "Polkupyörävaras",
+   "Velosiped oğruları",
+   "Cykeltyven",
+   "Kradljivci bicikla",
+   "Sykkeltyvene",
+   "Pencuri Sepeda",
+   "Zloději kol",
+   "Jalgrattavargad",
+   "Bicikloŝtelistoj",
+   "Velosipēdu zagļi",
+   "Hoți de biciclete",
+   "Dviračių vagys",
+   "Tatovi koles",
+   "Voleur de bicyclette",
+   "El ladrón de bicicletas",
+   "Ladrón de bicicletas",
+   "El ladron de bicicletas",
+   "Ladron de bicicletas",
+   "Ladrones de bicicletas",
+   "Film/Cykeltjuven",
+   "Fietsendieven",
+   "Ladrões de bicicletas",
+   "Ladrões de bicicleta",
+   "The Bicycle Thief",
+   "Ladri di bicidette",
+   "Bicycle Thief",
+   "Sykkeltyven"
+  ],
+  "v": 6,
+  "wiki": "Italy"
  },
  "55": {
   "article": "Amores perros",
