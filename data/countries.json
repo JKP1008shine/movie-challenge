@@ -86,6 +86,78 @@
   "v": 6,
   "wiki": ""
  },
+ "1653": {
+  "article": "The Motorcycle Diaries (film)",
+  "checked": "2026-12-11",
+  "countries": [
+   {
+    "code": "PER",
+    "name": "Peru"
+   },
+   {
+    "code": "ARG",
+    "name": "Argentina"
+   },
+   {
+    "code": "CHL",
+    "name": "Chile"
+   },
+   {
+    "code": "ESP",
+    "name": "Spain"
+   },
+   {
+    "code": "USA",
+    "name": "United States"
+   },
+   {
+    "code": "BRA",
+    "name": "Brazil"
+   },
+   {
+    "code": "FRA",
+    "name": "France"
+   },
+   {
+    "code": "DEU",
+    "name": "Germany"
+   },
+   {
+    "code": "GBR",
+    "name": "United Kingdom"
+   }
+  ],
+  "primary": "PER",
+  "qid": "Q309246",
+  "titles": [
+   "Diarios de motocicleta",
+   "Dzienniki motocyklowe",
+   "Carnets de voyage",
+   "I diari della motocicletta",
+   "Die Reise des jungen Che",
+   "The Motorcycle Diaries",
+   "Dagbok från en motorcykel",
+   "Diários de Motocicleta",
+   "Dnevnik motocikliste",
+   "Motosiklet Günlüğü",
+   "Moottoripyöräpäiväkirja",
+   "Motoristov dnevnik",
+   "Motorcykel dagbog",
+   "Motorsykkeldagbøkene",
+   "Che Guevara: A motoros naplója",
+   "Jurnal de călătorie",
+   "Motorciklaj Taglibroj",
+   "Motociklininko dienoraštis",
+   "Diario de motocicleta",
+   "Diari della motocicletta",
+   "Diários de Che Guevara",
+   "Motorsiklet Günlüğü",
+   "Dnevnik motorista",
+   "Motorcycle Diaries"
+  ],
+  "v": 6,
+  "wiki": "Argentina"
+ },
  "1765072": {
   "article": "You Can See Everything",
   "checked": "2026-12-08",
