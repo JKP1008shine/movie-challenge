@@ -137,6 +137,43 @@
   "v": 6,
   "wiki": "China"
  },
+ "1437696": {
+  "article": "Fatherland (2026 film)",
+  "checked": "2026-12-16",
+  "countries": [
+   {
+    "code": "DEU",
+    "name": "Germany"
+   },
+   {
+    "code": "FRA",
+    "name": "France"
+   },
+   {
+    "code": "ITA",
+    "name": "Italy"
+   },
+   {
+    "code": "POL",
+    "name": "Poland"
+   }
+  ],
+  "primary": "DEU",
+  "qid": "Q135825188",
+  "titles": [
+   "Fatherland",
+   "Vaterland",
+   "Ojczyzna",
+   "Fatherland (film 2026)",
+   "Fatherland (película)",
+   "Fatherland (film, 2026)",
+   "A Terra do Meu Pai",
+   "Tėvynė",
+   "Apaföld"
+  ],
+  "v": 6,
+  "wiki": "Poland"
+ },
  "1483525": {
   "article": "Possible Love",
   "checked": "2026-12-08",
