@@ -1,4 +1,50 @@
 {
+ "1003596": {
+  "article": "Avengers: Doomsday",
+  "checked": "2026-12-19",
+  "countries": [
+   {
+    "code": "USA",
+    "name": "United States"
+   }
+  ],
+  "primary": "USA",
+  "qid": "Q113244839",
+  "titles": [
+   "Avengers : Doomsday",
+   "Avengers: The Kang Dynasty",
+   "Keršytojai. Daktaro Doomo iškilimas",
+   "Avengers: Doomsday",
+   "Vingadores: Doutor Destino",
+   "Avengers: Ngày tận thế",
+   "Bosszúállók: Doctor Doom ébredése",
+   "Maščevalci: Sodni dan",
+   "Qisasçılar: Qiyamət günü",
+   "Εκδικητές: Η Άνοδος του Doctor Doom",
+   "Masu ramuwar gayya: Ranar Ƙarshe",
+   "Avengers: Zrod Doctora Dooma",
+   "Osvetnici: Uspon Doktora Dooma",
+   "Keršytojai. Kangų dinastija",
+   "Keršytojai 5",
+   "Marvel‘s Avengers 5",
+   "Marvel‘s Avengers: Doomsday",
+   "Vingadores: Doomsday",
+   "Vingadores: Destino",
+   "Vingadores 5",
+   "Bosszúállók 5.",
+   "Bosszúállók Doctor Doom ébredése",
+   "Bosszúállók: Ítéletnap",
+   "Avengers Doomsday",
+   "Marvel's Avengers 5",
+   "Marvel's Avengers: Doomsday",
+   "Avengers 5: Doomsday",
+   "Doomsday",
+   "The Kang Dynasty",
+   "Avengers 5"
+  ],
+  "v": 6,
+  "wiki": "United States"
+ },
  "1069185": {
   "article": "Inshallah a Boy",
   "checked": "2026-12-14",
@@ -748,5 +794,38 @@
   ],
   "v": 6,
   "wiki": "India"
+ },
+ "8816": {
+  "article": "My Life as a Dog",
+  "checked": "2026-12-19",
+  "countries": [
+   {
+    "code": "SWE",
+    "name": "Sweden"
+   }
+  ],
+  "primary": "SWE",
+  "qid": "Q1342900",
+  "titles": [
+   "Góa ê Káu-á Miā",
+   "Mitt liv som hund",
+   "Moje pieskie życie",
+   "Ma vie de chien",
+   "Mi vida como un perro",
+   "My Life as a Dog",
+   "Elämäni koirana",
+   "La mia vita a quattro zampe",
+   "Mein Leben als Hund",
+   "Mijn leven als hond",
+   "La meva vida de gos",
+   "Mit liv som hund",
+   "Kutyasors",
+   "Minha Vida de Cachorro",
+   "Mijn leven als een hond",
+   "Mitt liv som en hund",
+   "Mia vita a quattro zampe"
+  ],
+  "v": 6,
+  "wiki": "Sweden"
  }
 }
