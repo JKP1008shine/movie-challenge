@@ -50,10 +50,15 @@ for user in users:
         print(f"Couldn't read {url}: {e}")
         continue
     ok += 1
+    # The feed only holds the latest ~20 items, lists included, so older diary entries drop off it.
+    # "oldest" is the oldest DIARY entry still in the feed: only entries newer than that can be
+    # judged deleted. (Lists are skipped: their dates can be years old.)
     present, oldest = set(), None
     for item in root.iter("item"):
         g = text(item, "guid")
         if g: present.add(g)
+        if not text(item, "lb:watchedDate"):
+            continue
         try:
             t = parsedate_to_datetime(text(item, "pubDate")).astimezone(timezone.utc).isoformat(timespec="seconds")
             oldest = t if oldest is None or t < oldest else oldest
@@ -94,7 +99,9 @@ for user in users:
         old["tmdbId"] = rec["tmdbId"]  # follows the film if the entry is switched to another film
         old["lastSeen"] = now
 
-    # An entry that's gone from the feed, while older entries are still in it, was deleted on Letterboxd.
+    # An entry that's gone from the feed, while older diary entries are still in it, was deleted on
+    # Letterboxd. One older than everything left in the feed just dropped off the end: not deleted
+    # (and an entry wrongly marked deleted before is restored).
     for guid, e in entries.items():
         if e.get("user") != user: continue
         gone = guid not in present and oldest is not None and (e.get("loggedAt") or "") >= oldest
@@ -207,7 +214,7 @@ def lookup_countries():
     ids = sorted({e.get("tmdbId") for e in entries.values() if e.get("tmdbId")})
     # new films, everything after a format change, and films that came back empty (retried daily)
     todo = [i for i in ids if i.isdigit() and (i not in known or known[i].get("v") != 6
-            or (not known[i].get("qid") and known[i].get("checked") != today))]
+            or ((not known[i].get("qid") or known[i].get("wikiErr")) and known[i].get("checked") != today))]
     if not todo:
         return
     # 1) Each film's Wikidata id, found by its TMDB id
