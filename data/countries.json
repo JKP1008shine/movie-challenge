@@ -625,7 +625,7 @@
  },
  "55": {
   "article": "Amores perros",
-  "checked": "2026-12-08",
+  "checked": "2026-12-19",
   "countries": [
    {
     "code": "MEX",
@@ -656,8 +656,7 @@
    "Iubiri şi câini"
   ],
   "v": 6,
-  "wiki": "",
-  "wikiErr": "HTTP Error 429: Too Many Requests"
+  "wiki": "Mexico"
  },
  "588182": {
   "article": "Compartment No. 6",
@@ -709,7 +708,7 @@
  },
  "680": {
   "article": "Pulp Fiction",
-  "checked": "2026-12-08",
+  "checked": "2026-12-19",
   "countries": [
    {
     "code": "USA",
@@ -741,8 +740,7 @@
    "Pulp Fiction - Tempo de violência"
   ],
   "v": 6,
-  "wiki": "",
-  "wikiErr": "HTTP Error 429: Too Many Requests"
+  "wiki": "United States"
  },
  "791523": {
   "article": "Wildwood (film)",
