@@ -698,6 +698,39 @@
   "wiki": "",
   "wikiErr": "HTTP Error 429: Too Many Requests"
  },
+ "791523": {
+  "article": "Wildwood (film)",
+  "checked": "2026-12-19",
+  "countries": [
+   {
+    "code": "USA",
+    "name": "United States"
+   }
+  ],
+  "primary": "USA",
+  "qid": "Q123058740",
+  "titles": [
+   "Wildwood",
+   "Wildwood: El bosque salvaje",
+   "Wildwood – Sysimetsä",
+   "Wildwood : La Prophétie de la forêt",
+   "WIldwood - I segreti del bosco proibito",
+   "O Bosque Selvagem",
+   "Užburtos girios paslaptys",
+   "Wildwood (film)",
+   "Wildwood: Tajemství zakázaného lesa",
+   "Wildwood – A tiltott vadon",
+   "Wildwood (película)",
+   "Wildwood (pel·lícula)",
+   "Wildwood (filem)",
+   "Wildwood: Lời tiên tri của khu rừng",
+   "Kroniki lasu. Wildwood",
+   "Wildwood : La Contrée maléfique",
+   "Lời tiên tri của khu rừng"
+  ],
+  "v": 6,
+  "wiki": "United States"
+ },
  "79731": {
   "article": "Suraj Ka Satvan Ghoda",
   "checked": "2026-12-09",
