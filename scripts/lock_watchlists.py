@@ -65,9 +65,15 @@ for w in due:
         if datetime.fromisoformat(i["created_at"].replace("Z", "+00:00")) >= lock: continue
         kind = "lists" if "### Theme films" in body else ("picks" if "### Pick 1" in body else None)
         if not kind: continue
-        cur = snap[kind].get(login.lower())
+        owner = login.lower()
+        # a list shared on the opponent's behalf belongs to the opponent
+        if kind == "lists" and re.search(r"###\s*Whose list is this\?\s*\n+\s*My opponent", body):
+            others = [p for p in players if p != owner]
+            if not others: continue
+            owner = others[0]
+        cur = snap[kind].get(owner)
         if not cur or i["created_at"] > cur["created_at"]:
-            snap[kind][login.lower()] = {"login": login, "number": i["number"], "created_at": i["created_at"], "body": body}
+            snap[kind][owner] = {"login": owner, "filedBy": login, "number": i["number"], "created_at": i["created_at"], "body": body}
     weeks[w] = snap
     print(f"Locked week {w}: {len(snap['lists'])} watchlists, {len(snap['picks'])} sets of picks")
 

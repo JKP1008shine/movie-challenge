@@ -1,5 +1,5 @@
 name: "📋 Share a weekly watchlist"
-description: Your films for one week. Each week's list locks at 12:00 am on the Tuesday it starts (Monday midnight). Submit again to change it before then; your latest list for that week counts.
+description: Your films for one week. Each week's list locks when the week is over (midnight at the end of its Monday). Submit again to change it before then; your latest list for that week counts.
 title: "[Watchlist] "
 labels: ["watchlist"]
 body:
@@ -14,13 +14,30 @@ body:
         - "Week 4 (22-28 Dec) · Decades Run"
     validations:
       required: true
+  - type: dropdown
+    id: whose
+    attributes:
+      label: Whose list is this?
+      description: Sharing it for your opponent because they're busy? Choose the second option, only with their OK. It then counts as their list, marked "shared by" you.
+      options:
+        - "Mine"
+        - "My opponent's (they asked me to share it)"
+      default: 0
+    validations:
+      required: true
   - type: textarea
     id: theme
     attributes:
       label: Theme films
-      description: "At least 2 films that fit this week's theme, one per line. Add the year in brackets, like: Jaws (1975). Your opponent's picks can count too. Week 3: films by the director your opponent chose for you."
+      description: "At least 2 films that fit this week's theme, one per line. Add the year in brackets, like: Jaws (1975). Your opponent's picks can count too. Week 3: 3+ films by the director you chose (below)."
     validations:
       required: true
+  - type: input
+    id: director
+    attributes:
+      label: Week 3 director (week 3 only)
+      description: For the Director Deep Dive, choose your own director. List 3+ of their films as your theme films above.
+      placeholder: e.g. Satyajit Ray
   - type: textarea
     id: other
     attributes:

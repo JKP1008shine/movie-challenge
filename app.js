@@ -122,7 +122,7 @@
   }
   function weekOfSec(v) { var m = String(v || "").match(/Week\s*(\d)/i); return m ? parseInt(m[1], 10) - 1 : -1; }
   function parseListSec(sec) {
-    return { week: weekOfSec(sec["week"]), director: String(sec["week 3 director (week 3 only)"] || "").slice(0, 80),
+    return { week: weekOfSec(sec["week"]), behalf: /^my opponent/i.test(String(sec["whose list is this?"] || "")), director: String(sec["week 3 director (week 3 only)"] || "").slice(0, 80),
       items: parseList(sec["theme films"]).map(function (x) { x.theme = true; return x; }).concat(parseList(sec["other films"]).map(function (x) { x.theme = false; return x; })) };
   }
   function parsePicksSec(sec) {
@@ -279,7 +279,10 @@
         var wk = String(sec["which week? (needed for sick day pass)"] || "").match(/Week\s*(\d)/i);
         bonuses.push(Object.assign(base, { kind: String(sec["what are you claiming?"] || ""), week: wk ? parseInt(wk[1], 10) - 1 : -1 }));
       } else if (isList) {
-        lists.push(Object.assign(base, parseListSec(sec)));
+        var lsec = parseListSec(sec);
+        // shared on the opponent's behalf: it's the opponent's list, filed by this player
+        if (lsec.behalf) { var o = oppOf(player); if (!o) return; base.filedBy = player; base.player = o.key; }
+        lists.push(Object.assign(base, lsec));
       } else if (isPicks) {
         picks.push(Object.assign(base, parsePicksSec(sec)));
       } else if (isVeto) {
@@ -496,7 +499,7 @@
             var w = watchedBy(p.key, it.title);
             ql.appendChild(el("label", null, [el("span", { "aria-hidden": "true", style: "width:18px;text-align:center;font-weight:700;color:" + (w ? "var(--ok)" : "#bbb"), text: w ? "✓" : "○" }), el("span", { style: w ? "color:var(--mute)" : null, text: it.title }), it.theme ? el("span", { cls: "tag", style: "margin-left:auto", text: "Theme" }) : null]));
           });
-          det.appendChild(el("div", { style: "display:flex;justify-content:space-between;font-size:13px" }, [el("strong", { text: p.name + "'s list" }), wl.url ? el("a", { href: wl.url, target: "_blank", rel: "noopener", text: wl.state === "draft" ? "edit" : "locked copy" }) : null]));
+          det.appendChild(el("div", { style: "display:flex;justify-content:space-between;font-size:13px" }, [el("strong", { text: p.name + "'s list" + (wl.behalf && oppOf(p.key) ? " (shared by " + oppOf(p.key).name + ")" : "") }), wl.url ? el("a", { href: wl.url, target: "_blank", rel: "noopener", text: wl.state === "draft" ? "edit" : "locked copy" }) : null]));
           det.appendChild(ql);
         } else det.appendChild(el("p", { cls: "muted", style: "margin:0;font-size:13px", text: !S.loaded ? "Loading…" : (isLocked(i) ? "No list was shared before the lock: no theme films from a list this week." : "No list yet.") }));
         det.appendChild(el("strong", { style: "display:block;font-size:13px;margin-top:8px", text: "Picked by " + (opp ? opp.name : "?") }));
