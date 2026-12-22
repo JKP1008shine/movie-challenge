@@ -46,7 +46,7 @@
   function showTab() {
     var h = (location.hash || "#tracker").slice(1);
     var t = h.indexOf("r-") === 0 ? "rules" : (h.indexOf("h-") === 0 ? "howto" : h);
-    if (["tracker", "watch", "map", "howto", "rules", "pamphlet"].indexOf(t) < 0) t = "tracker";
+    if (["tracker", "watch", "map", "notes", "howto", "rules", "pamphlet"].indexOf(t) < 0) t = "tracker";
     document.querySelectorAll(".tabs a").forEach(function (a) { if (a.dataset.tab === t) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     document.querySelectorAll("section.view").forEach(function (s) { s.classList.toggle("on", s.id === "v-" + t); });
     if (h.indexOf("r-") === 0 || h.indexOf("h-") === 0) { var tg = $(h); if (tg) tg.scrollIntoView(); }
@@ -235,7 +235,7 @@
     return false;
   }
   function classify(issues) {
-    var films = [], bonuses = [], spots = [], payments = [], violations = [], lists = [], picks = [], vetoes = [], countryFixes = [], sameFilms = [], ignored = 0;
+    var films = [], bonuses = [], spots = [], payments = [], violations = [], lists = [], picks = [], vetoes = [], countryFixes = [], sameFilms = [], notes = [], ignored = 0;
     issues.forEach(function (is) {
       if (is.pull_request) return;
       var player = playerOf(is.user && is.user.login);
@@ -246,6 +246,18 @@
       var isList = "theme films" in sec, isPicks = "pick 1" in sec, isVeto = "film you're vetoing" in sec, isCountry = "country of origin" in sec, isSame = "title on the list or picks" in sec;
       if (!isFilm && !isBonus && !isSpot && !isPay && !isViol && !isList && !isPicks && !isVeto && !isCountry && !isSame) return;
       if (!player) { ignored++; return; }
+      // Free-text notes written in the forms, for the Notes tab
+      (function () {
+        var wkN = String(sec["week"] || sec["which week? (needed for sick day pass)"] || sec["week (for unpaid fines)"] || "").match(/Week\s*(\d)/i);
+        var wkTxt = wkN ? "Week " + wkN[1] : "";
+        var n = null;
+        if (isPicks) n = { kind: "Picks note", ctx: (wkTxt ? wkTxt + " picks" : "Picks"), text: sec["note for your opponent"] };
+        else if (isBonus) n = { kind: "Bonus claim", ctx: String(sec["what are you claiming?"] || "").replace(/\s*\(.*?\)\s*$/, ""), text: sec["proof or note"] };
+        else if (isVeto) n = { kind: "Veto", ctx: String(sec["film you're vetoing"] || ""), text: sec["reason (optional)"] };
+        else if (isViol) n = { kind: "Violation", ctx: String(sec["what's the violation?"] || "").replace(/\s*\(.*?\)\s*$/, ""), text: sec["evidence"] };
+        else if (isSpot) n = { kind: "Spot-check", ctx: String(sec["film id"] || sec["film issue number"] || "") + (sec["result"] ? " · " + String(sec["result"]).replace(/\s*\(.*?\)\s*$/, "") : ""), text: sec["the two questions you asked"] };
+        if (n && String(n.text || "").trim()) notes.push({ player: player, at: base.at, num: base.num, url: base.url, kind: n.kind, ctx: n.ctx, text: String(n.text).trim().slice(0, 3000) });
+      })();
       if (isSame) {
         sameFilms.push(Object.assign(base, { a: String(sec["title as logged on letterboxd"] || "").trim().slice(0, 200), b: String(sec["title on the list or picks"] || "").trim().slice(0, 200) }));
       } else if (isCountry) {
@@ -322,6 +334,8 @@
     });
     countryFixes.sort(function (a, b) { return a.at.localeCompare(b.at); });
     S.countryFixes = countryFixes;
+    S.notes = notes;
+    S.issueTitles = {}; issues.forEach(function (is) { S.issueTitles[is.number] = is.title || ""; });
     S.films = films; S.bonuses = bonuses; S.spots = spots; S.payments = payments; S.violations = violations; S.ignored = ignored; S.spotUsed = used;
   }
 
@@ -383,7 +397,45 @@
   }
 
   /* ---------- render ---------- */
-  function render() { renderStatus(); renderScore(); renderWeeks(); renderPot(); renderExtras(); renderLog(); renderWatch(); renderMap(); }
+  // Notes tab: every note written in a form, plus comments on the GitHub issues, newest first
+  function textWithLinks(t) {
+    var out = el("div", { style: "white-space:pre-wrap;font-size:14px;margin-top:4px" });
+    String(t).replace(/!\[[^\]]*\]\((https?:[^)\s]+)\)/g, "$1").replace(/<img[^>]*src="(https?:[^"]+)"[^>]*>/g, "$1")
+      .split(/(https?:\/\/[^\s)<>]+)/).forEach(function (part, i) {
+        if (i % 2) out.appendChild(el("a", { href: part, target: "_blank", rel: "noopener", text: /\.(png|jpe?g|gif|webp)$|user-attachments|githubusercontent/i.test(part) ? "[image]" : part }));
+        else if (part) out.appendChild(document.createTextNode(part));
+      });
+    return out;
+  }
+  function renderNotes() {
+    var box = $("notesBox"); if (!box) return;
+    clear(box);
+    var items = (S.notes || []).slice();
+    (S.comments || []).forEach(function (c) {
+      var who = playerOf(c.user && c.user.login); if (!who || !String(c.body || "").trim()) return;
+      var num = parseInt(String(c.issue_url || "").split("/").pop(), 10);
+      items.push({ player: who, at: c.created_at || "", num: num, url: c.html_url, kind: "Comment", ctx: "on #" + num + ((S.issueTitles || {})[num] ? " " + S.issueTitles[num] : ""), text: String(c.body).trim().slice(0, 3000) });
+    });
+    items.sort(function (a, b) { return b.at.localeCompare(a.at); });
+    var f = S.notesFilter || "all";
+    box.appendChild(el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px" }, [{ k: "all", n: "Everyone" }].concat(PLAYERS.map(function (p) { return { k: p.key, n: p.name }; })).map(function (o) {
+      return el("button", { cls: "btn" + (f === o.k ? "" : " ghost"), type: "button", text: o.n, onclick: function () { S.notesFilter = o.k; renderNotes(); } });
+    })));
+    var shown = items.filter(function (x) { return f === "all" || x.player === f; });
+    if (!shown.length) { box.appendChild(el("p", { cls: "muted", text: !S.loaded ? "Loading…" : "No notes yet." })); return; }
+    shown.forEach(function (x) {
+      var p = pinfo(x.player) || {};
+      var d = x.at ? new Date(x.at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "";
+      box.appendChild(el("div", { cls: "card", style: "margin-bottom:10px" }, [
+        el("div", { style: "display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px" }, [
+          el("span", { cls: "pill " + (p.cls || ""), text: p.name || "" }),
+          el("strong", { text: x.kind }), el("span", { cls: "muted", text: x.ctx || "" }),
+          el("span", { cls: "muted", style: "margin-left:auto", text: d }),
+          x.url ? el("a", { href: x.url, target: "_blank", rel: "noopener", text: "#" + x.num }) : null]),
+        textWithLinks(x.text)]));
+    });
+  }
+  function render() { renderStatus(); renderScore(); renderWeeks(); renderPot(); renderExtras(); renderLog(); renderWatch(); renderMap(); renderNotes(); }
   function yearOf(t) { var m = String(t || "").match(/\b(19\d{2}|20\d{2})\b/); return m ? parseInt(m[1], 10) : null; }
   // What's missing from a player's plan for week i (their list + the picks made for them).
   function readinessWeek(key, i) {
@@ -397,7 +449,7 @@
     if (planned < W.min) issues.push(planned + " of " + W.min + " films planned (your list + their picks). Add " + (W.min - planned) + " more.");
     if (themed.length < 2) issues.push(themed.length + " of 2 theme films.");
     if (picks.length < PICKS_PER_WEEK) issues.push("Waiting for " + (oppOf(key) ? oppOf(key).name : "your opponent") + "'s " + PICKS_PER_WEEK + " picks (" + picks.length + " so far).");
-    if (i === 2 && !directorFor(key)) issues.push("Waiting for " + (oppOf(key) ? oppOf(key).name : "your opponent") + " to pick your Week 3 director.");
+    if (i === 2 && !directorFor(key)) issues.push("Add your Week 3 director to your Week 3 watchlist.");
     if (i === 3) {
       var ys = themed.map(function (x) { return yearOf(x.title); }).filter(Boolean);
       var miss = [1960, 1970, 1980, 1990, 2000].filter(function (d) { return !ys.some(function (y) { return y >= d && y < d + 10; }); });
@@ -405,8 +457,12 @@
     }
     return { ok: !issues.length, issues: issues, planned: planned };
   }
-  // Week 3: the director is chosen by the opponent, sent with their Week 3 picks.
-  function directorFor(key) { var opp = oppOf(key); var pk = opp ? effective("picks", opp.key, 2) : null; return pk && pk.director ? pk.director : ""; }
+  // Week 3: each player chooses their own director, on their Week 3 watchlist.
+  // (Older picks forms could name one for the opponent; that's only used if no own choice is given.)
+  function directorFor(key) {
+    var wl = effective("lists", key, 2); if (wl && wl.director) return wl.director.trim();
+    var opp = oppOf(key), pk = opp ? effective("picks", opp.key, 2) : null; return pk && pk.director ? pk.director : "";
+  }
   function lockLabel(i) { return "Mon " + fmtDate(WEEKS[i].end) + ", midnight"; }
   function renderWatch() {
     var box = $("watchBox"); clear(box);
@@ -433,7 +489,7 @@
           if (rd.issues.length) rb.appendChild(el("ul", { style: "margin:4px 0 0;padding-left:18px" }, rd.issues.map(function (x) { return el("li", { text: x }); })));
           det.appendChild(rb);
         }
-        if (i === 2) det.appendChild(el("div", { style: "font-size:14px;margin-bottom:6px" }, [el("strong", { text: "Director, picked by " + (opp ? opp.name : "?") + ": " }), directorFor(p.key) || "not picked yet"]));
+        if (i === 2) det.appendChild(el("div", { style: "font-size:14px;margin-bottom:6px" }, [el("strong", { text: "Director: " }), directorFor(p.key) || "not chosen yet"]));
         if (wl && !wl.none) {
           var ql = el("div", { cls: "qlist" });
           wl.items.forEach(function (it) {
@@ -452,6 +508,8 @@
             pl.appendChild(el("label", null, [el("span", { style: x.vetoed ? "text-decoration:line-through;color:var(--mute)" : null, text: x.title }), x.theme && !x.vetoed ? el("span", { cls: "tag", text: "Theme" }) : null, el("span", { cls: "pill " + (x.vetoed ? "bad" : w ? "ok" : "soon"), style: "margin-left:auto", text: x.vetoed ? "Vetoed" : w ? "Watched" : "To watch" })]));
           });
           det.appendChild(pl);
+          var pkObj = effective("picks", opp ? opp.key : "", i);
+          if (pkObj && pkObj.note && String(pkObj.note).trim()) det.appendChild(el("p", { style: "margin:4px 0 0;font-size:12px;font-style:italic;color:var(--mute);white-space:pre-wrap", text: "Note from " + opp.name + ": " + String(pkObj.note).trim().slice(0, 400) }));
           if (picks.some(function (x) { return x.vetoed; }) && !isLocked(i)) det.appendChild(el("p", { style: "margin:4px 0 0;font-size:12px;color:var(--red-d)", text: (opp ? opp.name : "Their opponent") + " needs to submit this week's picks again with a replacement before the lock." }));
         }
         card.appendChild(det);
@@ -800,7 +858,7 @@
 
   /* ---------- loading ---------- */
   var CACHE = "movie-challenge-cache-v1";
-  function load() {
+  function load(force) {
     S.error = ""; $("refresh").disabled = true;
     var all = [];
     function page(n) {
@@ -812,6 +870,13 @@
           return r.json();
         })
         .then(function (list) { all = all.concat(list); if (list.length === 100 && n < 5) return page(n + 1); });
+    }
+    if (!S.commentsAt || force || Date.now() - S.commentsAt > 15 * 60 * 1000) {
+      S.commentsAt = Date.now();
+      fetch("https://api.github.com/repos/" + REPO + "/issues/comments?per_page=100&sort=created&direction=desc", { headers: { Accept: "application/vnd.github+json" } })
+        .then(function (r) { if (!r.ok) throw new Error("http"); return r.json(); })
+        .then(function (list) { S.comments = list; renderNotes(); })
+        .catch(function () { S.commentsAt = 0; });
     }
     var lockedP = fetch("locked/locks.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
     var lbP = fetch("data/letterboxd.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
@@ -835,7 +900,7 @@
       });
     }).then(function () { $("refresh").disabled = false; render(); });
   }
-  $("refresh").addEventListener("click", load);
+  $("refresh").addEventListener("click", function () { load(true); });
   render(); load();
   setInterval(function () { if (!document.hidden) load(); }, 3 * 60 * 1000);
 })();

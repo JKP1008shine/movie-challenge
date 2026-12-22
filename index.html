@@ -138,6 +138,7 @@ tr.wk-past td{opacity:.6}
       <a href="#tracker" data-tab="tracker">Tracker</a>
       <a href="#watch" data-tab="watch">Watchlists</a>
       <a href="#map" data-tab="map">Map</a>
+      <a href="#notes" data-tab="notes">Notes</a>
       <a href="#howto" data-tab="howto">How to</a>
       <a href="#rules" data-tab="rules">Rulebook</a>
       <a href="#pamphlet" data-tab="pamphlet">Pamphlet</a>
@@ -210,12 +211,19 @@ tr.wk-past td{opacity:.6}
     <div id="mapBox"></div>
   </section>
 
+  <!-- NOTES -->
+  <section class="view" id="v-notes" aria-labelledby="t-notes">
+    <h2 id="t-notes" style="margin:0">Notes</h2>
+    <p class="muted" style="font-size:13px;margin:6px 0 14px">Everything you've written to each other on the site's forms (notes with picks, bonus claims, veto reasons, spot-check questions, violation evidence) and every comment on the GitHub issues, newest first. Tap the #number to open it on GitHub.</p>
+    <div id="notesBox"></div>
+  </section>
+
   <!-- HOW TO -->
   <section class="view rules" id="v-howto" aria-labelledby="t-howto">
     <h2 id="t-howto" style="margin-top:0">How to</h2>
     <p>Everything you might need, step by step. Tap a question to open it.</p>
     <nav class="toc" aria-label="How-to sections">
-      <a href="#h-start">Getting started</a><a href="#h-log">Logging films</a><a href="#h-watch">Watchlists &amp; picks</a><a href="#h-bonus">Bonuses &amp; power-ups</a><a href="#h-spot">Spot-checks</a><a href="#h-score">Reading the scores</a><a href="#h-money">Fines, the pot &amp; violations</a><a href="#h-map">The world map</a><a href="#h-phone">On your phone</a><a href="#h-help">Troubleshooting</a>
+      <a href="#h-start">Getting started</a><a href="#h-log">Logging films</a><a href="#h-watch">Watchlists &amp; picks</a><a href="#h-bonus">Bonuses &amp; power-ups</a><a href="#h-spot">Spot-checks</a><a href="#h-score">Reading the scores</a><a href="#h-money">Fines, the pot &amp; violations</a><a href="#h-map">The world map</a><a href="#h-notes">Notes</a><a href="#h-phone">On your phone</a><a href="#h-help">Troubleshooting</a>
     </nav>
 
     <h3 id="h-start">Getting started</h3>
@@ -263,12 +271,12 @@ tr.wk-past td{opacity:.6}
 
     <h3 id="h-watch">Watchlists, picks &amp; vetoes</h3>
     <details class="ht"><summary>Share a weekly watchlist</summary>
-      <ol><li>On the <strong>Watchlists</strong> tab, tap <strong>“Share a weekly watchlist”</strong>.</li><li>Pick the <strong>week</strong>.</li><li>Under <strong>Theme films</strong>, list at least 2 films that fit that week's theme, one per line, with the year in brackets: <em>Jaws (1975)</em>.</li><li>Under <strong>Other films</strong>, list the rest of your plan for the week.</li><li>For Week 3, list 3+ films by the director your opponent picked for you. It shows on your card once they've chosen.</li><li>Submit. To change it, submit again for the same week: your latest list counts.</li></ol>
+      <ol><li>On the <strong>Watchlists</strong> tab, tap <strong>“Share a weekly watchlist”</strong>.</li><li>Pick the <strong>week</strong>.</li><li>Under <strong>Theme films</strong>, list at least 2 films that fit that week's theme, one per line, with the year in brackets: <em>Jaws (1975)</em>.</li><li>Under <strong>Other films</strong>, list the rest of your plan for the week.</li><li>For Week 3, enter <strong>your own director</strong> under “Week 3 director” and list 3+ of their films as theme films. The director shows on your card.</li><li>Submit. To change it, submit again for the same week: your latest list counts.</li></ol>
       <p><strong>The lock:</strong> each week's list and picks lock <strong>when that week is over</strong>, at midnight at the end of its Monday (Week 2: Mon 14 Dec). Until then you can change them; after that, changes don't count.</p></details>
     <details class="ht"><summary>The readiness box</summary>
-      <p>Your card shows a box for the next week that hasn't locked yet. It turns green (“Ready for week N”) once you have: enough films planned for the target (your list plus your opponent's 3 picks), 2+ theme films (theme picks count), your opponent's 3 picks, your Week 3 director (picked by your opponent), and films from all 5 decades for Week 4 (years in brackets). Until then it lists what's missing.</p></details>
+      <p>Your card shows a box for the next week that hasn't locked yet. It turns green (“Ready for week N”) once you have: enough films planned for the target (your list plus your opponent's 3 picks), 2+ theme films (theme picks count), your opponent's 3 picks, your Week 3 director (your own choice, on your Week 3 list), and films from all 5 decades for Week 4 (years in brackets). Until then it lists what's missing.</p></details>
     <details class="ht"><summary>Pick your opponent's 3 films each week</summary>
-      <ol><li>On the Watchlists tab, tap <strong>“Assign films”</strong>.</li><li>Pick the week and enter 3 films.</li><li>Tick any that fit that week's theme: they count as theme films for your opponent.</li><li><strong>Week 3 only:</strong> enter the director your opponent must deep-dive. They pick which of that director's films to watch.</li><li>Submit <strong>by Sunday night</strong> before the week, so your opponent can plan. You can still change them until the week is over, when they lock with the lists.</li></ol>
+      <ol><li>On the Watchlists tab, tap <strong>“Assign films”</strong>.</li><li>Pick the week and enter 3 films.</li><li>Tick any that fit that week's theme: they count as theme films for your opponent.</li><li>Submit <strong>by Sunday night</strong> before the week, so your opponent can plan. You can still change them until the week is over, when they lock with the lists.</li></ol>
       <p>Across the month that's 12 picks. Your opponent must watch at least 9 by 28 Dec, or lose 3 points for each one short. The +1 for an assigned film is added by itself when they log it.</p></details>
     <details class="ht"><summary>Use your one veto</summary>
       <ol><li>Tap <strong>“Veto a film”</strong> and type the title exactly as it appears in their picks. Do it <strong>before that week locks</strong> (midnight at the end of the week's Monday).</li><li>You get <strong>one for the whole month</strong>, so save it.</li><li>The film shows as <strong>Vetoed</strong>. The picker then taps <strong>“Assign films”</strong> again, picks the same week and submits all 3 picks with the new one swapped in, also before the lock.</li></ol></details>
@@ -323,6 +331,10 @@ tr.wk-past td{opacity:.6}
       <ul><li>Open the <strong>Map</strong> tab. Each country you've logged a film from gets a dot: <strong style="color:var(--p1)">purple</strong> for Sinjini, <strong style="color:var(--p2)">teal</strong> for Sankalp, two dots side by side when you've both been there. The bigger the dot, the more films.</li><li>Tap a dot to see that country's films and who watched them.</li><li>A film's country appears within about an hour of logging it on Letterboxd. Each film counts for <strong>one country</strong>: the “Country” line on the film's English Wikipedia page (the first one, if it lists several). Salaam Bombay! (a co-production with France and the UK) counts for India, as its Wikipedia page says. Films with no Wikipedia country use Wikidata instead: the country whose language the film is in.</li><li>Handy for Week 2's World Tour and the “brand-new country for both” side quest. The map itself doesn't change any points.</li></ul></details>
     <details class="ht"><summary>Fix a missing or wrong country</summary>
       <ol><li>New or rare films may show under <strong>Country unknown</strong>, because Wikidata doesn't know them yet.</li><li>On the Map tab, tap <strong>“Set a film's country”</strong>.</li><li>Enter the film's title as it shows in the Film log (or its Letterboxd link) and <strong>one country</strong>. Use it too if a co-production landed on the wrong country.</li><li>Submit. Either of you can do it, for any film. The latest one counts.</li></ol></details>
+
+    <h3 id="h-notes">Notes</h3>
+    <details class="ht"><summary>Read and write notes</summary>
+      <ul><li>The <strong>Notes</strong> tab collects every note from the forms (the note with your picks, bonus-claim proof, veto reasons, spot-check questions, violation evidence) and every comment on the GitHub issues, newest first. Filter by player at the top.</li><li>To add a note, open any entry on GitHub (tap its #number) and write a comment. It shows on the Notes tab within about 15 minutes, or straight away if you tap <strong>Refresh</strong>.</li><li>The note sent with each week's picks also shows under “Picked by …” on the Watchlists tab.</li></ul></details>
 
     <h3 id="h-phone">On your phone</h3>
     <details class="ht"><summary>Add the site to your home screen</summary>
@@ -402,7 +414,7 @@ tr.wk-past td{opacity:.6}
       <tr><th>Week</th><th>Theme</th><th>Films</th><th>The rule</th></tr>
       <tr><td>1 · 1–7 Dec</td><td><strong>The Comeback</strong></td><td>7</td><td>Directors you used to love but stopped following</td></tr>
       <tr><td>2 · 8–14 Dec</td><td><strong>World Tour</strong></td><td>6</td><td>Non-English films, a different country each time</td></tr>
-      <tr><td>3 · 15–21 Dec</td><td><strong>Director Deep Dive</strong></td><td>6</td><td>3+ films by a director <strong>your opponent picks for you</strong>, sent with their Week 3 picks. You choose which of the director's films to watch</td></tr>
+      <tr><td>3 · 15–21 Dec</td><td><strong>Director Deep Dive</strong></td><td>6</td><td>3+ films by a director <strong>you choose yourself</strong>, named on your Week 3 watchlist. Your opponent still picks 3 films for you that week</td></tr>
       <tr><td>4 · 22–28 Dec</td><td><strong>Decades Run</strong></td><td>6</td><td>Films from the '60s, '70s, '80s, '90s and '00s, one per decade</td></tr>
     </table></div>
     <p><strong>29–31 Dec: free days.</strong> No points, no fines. Catch up on 2026 releases you missed and post your top 10 of 2026, just for fun.</p>
@@ -483,7 +495,7 @@ tr.wk-past td{opacity:.6}
       <li>On the Watchlists tab, tap <strong>“Share a weekly watchlist”</strong> and pick the week.</li>
       <li>List at least <strong>2 theme films</strong>, with years in brackets, like <em>Jaws (1975)</em>, plus your other films.</li>
       <li>Together with your opponent's 3 picks, plan enough for the week's target: <strong>7 for Week 1, 6 after that</strong>. A spare or two helps when a film isn't available.</li>
-      <li><strong>Week 3:</strong> your opponent picks your director. List 3+ of that director's films as your theme films.</li>
+      <li><strong>Week 3:</strong> choose your own director in the watchlist form, and list 3+ of their films as your theme films.</li>
       <li>Change it as often as you like. Your latest list for the week counts once it locks <strong>when the week is over</strong> (midnight at the end of its Monday).</li>
       <li>The <strong>readiness box</strong> on your card turns green once that week is covered.</li>
     </ul>
@@ -492,7 +504,7 @@ tr.wk-past td{opacity:.6}
     <ul>
       <li>Tap <strong>“Assign films”</strong>, pick the week, enter 3 films and tick any that fit that week's theme. They count as theme films for your opponent.</li>
       <li>Send them <strong>by Sunday night</strong>, so there's a day to veto and replace.</li>
-      <li><strong>Week 3:</strong> also pick your opponent's director for the Director Deep Dive, in the same form, by Sun 13 Dec. Choose someone they've never properly explored, with enough films they can find.</li>
+      
       <li>Fair choices only: full-length features they haven't seen, that they can actually find.</li>
       <li>They must watch at least 9 of the 12 by 28 Dec.</li>
     </ul>
