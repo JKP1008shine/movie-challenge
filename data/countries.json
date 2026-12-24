@@ -305,13 +305,21 @@
   "wiki": "South Korea"
  },
  "1576389": {
-  "checked": "2026-12-23",
-  "countries": [],
-  "primary": "",
-  "qid": "",
-  "titles": [],
+  "article": "Gondhal",
+  "checked": "2026-12-24",
+  "countries": [
+   {
+    "code": "IND",
+    "name": "India"
+   }
+  ],
+  "primary": "IND",
+  "qid": "Q136992584",
+  "titles": [
+   "Gondhal"
+  ],
   "v": 6,
-  "wiki": ""
+  "wiki": "India"
  },
  "1653": {
   "article": "The Motorcycle Diaries (film)",
