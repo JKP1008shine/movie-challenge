@@ -603,6 +603,37 @@
   "v": 6,
   "wiki": "United States"
  },
+ "42164": {
+  "article": "Camera Buff",
+  "checked": "2026-12-25",
+  "countries": [
+   {
+    "code": "POL",
+    "name": "Poland"
+   }
+  ],
+  "primary": "POL",
+  "qid": "Q2417978",
+  "titles": [
+   "Amator",
+   "L'Amateur",
+   "Camera Buff",
+   "El amateur",
+   "Il cineamatore",
+   "Der Filmamateur",
+   "Amatöör",
+   "Amatööri",
+   "Amatören",
+   "Amatorul (film din 1979)",
+   "Amatér",
+   "El aficionado",
+   "Amateur",
+   "Cineamatore",
+   "Amatör"
+  ],
+  "v": 6,
+  "wiki": "Poland"
+ },
  "423447": {
   "article": "Colours of Innocence",
   "checked": "2026-12-08",
@@ -666,6 +697,33 @@
   ],
   "v": 6,
   "wiki": "India"
+ },
+ "48831": {
+  "article": "My Night at Maud's",
+  "checked": "2026-12-25",
+  "countries": [
+   {
+    "code": "FRA",
+    "name": "France"
+   }
+  ],
+  "primary": "FRA",
+  "qid": "Q542527",
+  "titles": [
+   "La mia notte con Maud",
+   "Meine Nacht bei Maud",
+   "My Night at Maud's",
+   "Mi noche con Maud",
+   "Yöni Maudin luona",
+   "Ma nuit chez Maud",
+   "Min natt med Maud",
+   "A miña noite con Maud",
+   "Moja noc u Maud",
+   "Noaptea mea cu Maud",
+   "Mia notte con Maud"
+  ],
+  "v": 6,
+  "wiki": "France"
  },
  "499": {
   "article": "Cléo from 5 to 7",
