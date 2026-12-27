@@ -309,6 +309,23 @@
   "v": 6,
   "wiki": "Poland"
  },
+ "1441306": {
+  "article": "Sadhak Bamakhyapa",
+  "checked": "2026-12-27",
+  "countries": [
+   {
+    "code": "IND",
+    "name": "India"
+   }
+  ],
+  "primary": "IND",
+  "qid": "Q142212230",
+  "titles": [
+   "Sadhak Bamakhyapa"
+  ],
+  "v": 6,
+  "wiki": "India"
+ },
  "1483525": {
   "article": "Possible Love",
   "checked": "2026-12-08",
@@ -576,6 +593,52 @@
   ],
   "v": 6,
   "wiki": "India"
+ },
+ "269": {
+  "article": "Breathless (1960 film)",
+  "checked": "2026-12-27",
+  "countries": [
+   {
+    "code": "FRA",
+    "name": "France"
+   }
+  ],
+  "primary": "FRA",
+  "qid": "Q86427",
+  "titles": [
+   "À bout de souffle",
+   "Do utraty tchu",
+   "Breathless",
+   "Do poslednjeg daha",
+   "Serseri Aşıklar",
+   "Al final de l'escapada",
+   "Viimeiseen hengenvetoon",
+   "Kifulladásig",
+   "Fino all'ultimo respiro",
+   "Hingetu",
+   "Außer Atem",
+   "Ausser Atem",
+   "Till sista andetaget",
+   "Til siste åndedrag",
+   "Do posljednjeg daha",
+   "Åndeløs",
+   "O final da escapada",
+   "U konce s dechem",
+   "Līdz pēdējam elpas vilcienam",
+   "Cu sufletul la gură",
+   "Iki paskutinio atodūsio",
+   "À bout de souffle (pellicula 1960)",
+   "O Acossado",
+   "Acossado",
+   "A bout de souffle",
+   "Al filo de la escapada",
+   "Al final de la escapada",
+   "Sin aliento",
+   "Serseri asiklar",
+   "A bout le soufle"
+  ],
+  "v": 6,
+  "wiki": "France"
  },
  "274817": {
   "article": "Wood Job!",
