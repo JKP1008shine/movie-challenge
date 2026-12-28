@@ -954,11 +954,9 @@
       ? "Two cinephiles, one month, a real comeback. Here's to a December of good films, honest reviews and a lot of late nights."
       : "The wrap-up fills in as you go. Fireworks start once the last week ends on 28 Dec." }));
     if (a && b) {
-      var ta = a.s.r.total, tb = b.s.r.total, w = null;
-      if (ta !== tb) w = ta > tb ? a : b; else if (a.s.r.films !== b.s.r.films) w = a.s.r.films > b.s.r.films ? a : b;
       head.appendChild(el("p", { cls: "celeb-winner", text: over
-        ? (w ? "🏆 " + w.p.name + " wins, " + num(Math.max(ta, tb)) + " to " + num(Math.min(ta, tb)) + "." : "🤝 A dead heat. Time for the trivia tiebreak.")
-        : (w ? w.p.name + " leads, " + num(Math.max(ta, tb)) + " to " + num(Math.min(ta, tb)) + "." : "Level on points.") }));
+        ? "👏 Here's to both of you: " + a.p.name + " and " + b.p.name + " made the comeback."
+        : "👏 " + a.p.name + " and " + b.p.name + ", keep going." }));
       var both = a.s.list.filter(function (f) { return b.s.list.some(function (g) { return filmMatches(g, f.title); }); }).map(function (f) { return f.title; });
       var allC = {}; st.forEach(function (x) { x.s.countries.forEach(function (c) { allC[c] = true; }); });
       var pot = st.reduce(function (t, x) { return t + x.s.r.owes; }, 0);
@@ -975,7 +973,9 @@
       var s = x.s, p = x.p;
       function line(k, v) { return el("div", { cls: "celeb-line" }, [el("span", { cls: "muted", text: k }), el("strong", { text: v })]); }
       grid.appendChild(el("article", { cls: "card pcard " + p.cls }, [
-        el("h3", { cls: "pname", style: "margin:0 0 8px;color:var(--" + p.cls + ")", text: p.name }),
+        el("h3", { cls: "pname", style: "margin:0 0 4px;color:var(--" + p.cls + ")", text: p.name }),
+        el("p", { style: "margin:0 0 10px;font-size:15px", text: "👏 " + num(s.films) + " films" + (s.countries.length ? ", " + s.countries.length + " countries" : "") +
+          (s.oldest ? ", all the way back to " + s.oldest.title + " (" + s.oldest.year + ")" : "") + ". Brilliant December." }),
         line("Films in December", num(s.films)),
         line("Final score", num(s.r.total) + " pts"),
         line("Countries", s.countries.length ? s.countries.length + " · " + s.countries.join(", ") : "–"),
