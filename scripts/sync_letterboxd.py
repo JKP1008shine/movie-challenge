@@ -292,7 +292,11 @@ def lookup_countries():
     import urllib.parse, time
     known = json.load(open(COUNTRIES, encoding="utf-8")) if os.path.exists(COUNTRIES) else {}
     today = now[:10]
-    ids = sorted({e.get("tmdbId") for e in entries.values() if e.get("tmdbId")})
+    ids = {e.get("tmdbId") for e in entries.values() if e.get("tmdbId")}
+    if os.path.exists("data/watched.json"):
+        for rec in json.load(open("data/watched.json", encoding="utf-8")).values():
+            ids |= {f.get("tmdb") for f in (rec.get("films") or {}).values() if f.get("tmdb") and not f.get("baseline")}
+    ids = sorted(ids)
     # new films, everything after a format change, and films that came back empty (retried daily)
     todo = [i for i in ids if i.isdigit() and (i not in known or known[i].get("v") != 6
             or ((not known[i].get("qid") or known[i].get("wikiErr")) and known[i].get("checked") != today))]
@@ -397,10 +401,11 @@ def read_watchlist(user):
     films, count, err, _ = read_posters(f"https://letterboxd.com/{user}/watchlist/")
     return films, count, err
 
-def read_posters(base):
-    """Every film poster on a Letterboxd watchlist or list, across its pages: {slug: name}."""
+def read_posters(base, max_pages=40, known=None):
+    """Every film poster on a Letterboxd watchlist or list, across its pages: {slug: name}.
+    With `known`, stop at the first page that has nothing new (for lists sorted newest first)."""
     films, count, err, title = {}, None, "", ""
-    for page in range(1, 40):
+    for page in range(1, max_pages + 1):
         url = base + (f"page/{page}/" if page > 1 else "")
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (movie-challenge sync; github.com/JKP1008shine/movie-challenge)"})
@@ -417,6 +422,7 @@ def read_posters(base):
             t = re.search(r'<meta property="og:title" content="([^"]+)"', page_html)
             title = html.unescape(t.group(1)) if t else ""
         before = len(films)
+        page_slugs = []
         # Posters carry the film's slug and name in data attributes (names differ between Letterboxd versions)
         for m in re.finditer(r"<(?:div|li)\b[^>]*?(?:data-(?:film|item)-slug|data-target-link|data-item-link)=[^>]*>", page_html):
             tag = m.group(0)
@@ -428,7 +434,10 @@ def read_posters(base):
                 alt = re.search(r'alt="([^"]+)"', page_html[m.end():m.end() + 400])
                 name = alt.group(1) if alt else ""
             films.setdefault(slug, html.unescape(name))
+            page_slugs.append(slug)
         if len(films) == before or (count is not None and len(films) >= count):
+            break
+        if known is not None and page_slugs and all(sl in known for sl in page_slugs):
             break
     return films, count, err, title
 
@@ -522,3 +531,47 @@ try:
     sync_lists()
 except Exception as e:  # optional; never break the diary sync
     print(f"List sync skipped: {e}")
+
+
+# ---------- Films marked as watched on Letterboxd (WatchOut) ----------
+# Letterboxd lets you tick a film as watched without a diary entry. Those don't show in the feed
+# or the diary, so the "Films" page is read too (newest first; after the first time, only until
+# it reaches films we already know). The first read is everyone's back catalogue ("baseline");
+# films ticked after that count for WatchOut, dated when the sync first saw them.
+WATCHED = "data/watched.json"
+
+def sync_watched():
+    known = json.load(open(WATCHED, encoding="utf-8")) if os.path.exists(WATCHED) else {}
+    for user in users:
+        rec = known.get(user)
+        first = rec is None or not rec.get("films")
+        rec = rec or {"films": {}}
+        films, count, err, _ = read_posters(f"https://letterboxd.com/{user}/films/by/date/", max_pages=80 if first else 10,
+                                            known=None if first else set(rec["films"]))
+        rec["fetchedAt"], rec["err"] = now, err
+        if not films:
+            known[user] = rec
+            print(f"Watched {user}: nothing read" + (f" ({err})" if err else ""))
+            continue
+        new = 0
+        for slug, name in films.items():
+            if slug in rec["films"]:
+                continue
+            item = {"name": name, "firstSeen": now}
+            if first:
+                item["baseline"] = True
+            else:
+                item["tmdb"] = tmdb_of(slug)
+                new += 1
+            rec["films"][slug] = item
+        rec["count"] = max(count or 0, len(rec["films"]))
+        known[user] = rec
+        print(f"Watched {user}: {len(rec['films'])} films known" + (" (first read: back catalogue)" if first else f", {new} newly ticked"))
+    with open(WATCHED, "w", encoding="utf-8") as f:
+        json.dump(known, f, ensure_ascii=False, indent=1, sort_keys=True)
+
+try:
+    sync_watched()
+    lookup_countries()  # again, for any newly ticked films
+except Exception as e:  # optional; never break the diary sync
+    print(f"Watched-films sync skipped: {e}")

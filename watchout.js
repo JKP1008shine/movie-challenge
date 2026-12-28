@@ -156,7 +156,7 @@
     return fetch("https://api.github.com/repos/" + REPO + "/issues?state=open&per_page=100", { headers: { Accept: "application/vnd.github+json" } })
       .then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; });
   }
-  Promise.all([getJSON("data/letterboxd.json"), getJSON("data/watchlists.json"), getJSON("data/countries.json"), getJSON("assets/world.json"), getJSON("data/lists.json"), getIssues()]).then(function (res) {
+  Promise.all([getJSON("data/letterboxd.json"), getJSON("data/watchlists.json"), getJSON("data/countries.json"), getJSON("assets/world.json"), getJSON("data/lists.json"), getIssues(), getJSON("data/watched.json")]).then(function (res) {
     var lb = res[0] || { entries: {} }, wls = res[1] || {}, ctry = res[2] || {}, world = res[3], lists = res[4] || {};
     var ghName = {}; (CFG.players || []).forEach(function (p) { ghName[String(p.github || "").toLowerCase()] = p.name; });
     (Array.isArray(res[5]) ? res[5] : []).forEach(function (is) {
@@ -173,6 +173,22 @@
       return !e.removed && e.watchedDate <= today && byUser[String(e.user || "").toLowerCase()];
     }).map(function (e) { return { title: e.title, year: e.year, date: e.watchedDate, rewatch: !!e.rewatch, p: byUser[String(e.user).toLowerCase()], tmdb: String(e.tmdbId || ""), slug: slugOf(e.link) }; })
       .sort(function (a, b) { return b.date.localeCompare(a.date); });
+    // Films ticked as watched on Letterboxd without a diary entry: they count from the day the sync
+    // first saw them (the back catalogue from before the first read doesn't count, but does go
+    // towards lists and watchlists).
+    var watchedAll = {}, wd = res[6] || {};
+    PLAYERS.forEach(function (p) {
+      var rec = wd[p.lb] || {}, inDiary = {};
+      watchedAll[p.key] = { count: rec.count || 0, slugs: rec.films || {} };
+      allFilms.forEach(function (f) { if (f.p === p && f.slug) inDiary[f.slug] = true; });
+      Object.keys(rec.films || {}).forEach(function (sl) {
+        var it = rec.films[sl]; if (it.baseline || inDiary[sl] || !it.firstSeen) return;
+        var d = ymd(new Date(it.firstSeen)); if (d > today) return;
+        var nm = String(it.name || sl), ym = nm.match(/^(.*?)\s*\((\d{4})\)\s*$/);
+        allFilms.push({ title: ym ? ym[1] : nm, year: ym ? ym[2] : "", date: d, rewatch: false, p: p, tmdb: String(it.tmdb || ""), slug: sl, marked: true });
+      });
+    });
+    allFilms.sort(function (a, b) { return b.date.localeCompare(a.date); });
     var films = allFilms.filter(function (f) { return f.date >= START; });
 
     app.textContent = "";
@@ -252,11 +268,13 @@
       mine.forEach(function (f) { var c = countryOf(f); if (c) { cs[c] = true; allCountries[c] = true; } });
       var card = el("div", { cls: "card", style: "border-color:var(--" + p.cls + ");border-width:2px" });
       card.appendChild(el("h3", { cls: "disp " + p.cls, style: "font-size:24px;margin:0 0 8px", text: p.name }));
-      card.appendChild(el("div", { cls: "row" }, [el("span", { cls: "muted", text: "Films" }), el("strong", { text: String(mine.length) })]));
+      card.appendChild(el("div", { cls: "row" }, [el("span", { cls: "muted", text: "Films" }), el("strong", { text: String(mine.length) +
+        (mine.some(function (f) { return f.marked; }) ? " (" + mine.filter(function (f) { return f.marked; }).length + " ticked as watched)" : "") })]));
+      if (watchedAll[p.key].count) card.appendChild(el("div", { cls: "row" }, [el("span", { cls: "muted", text: "Watched on Letterboxd, all time" }), el("strong", { text: String(watchedAll[p.key].count) })]));
       card.appendChild(el("div", { cls: "row" }, [el("span", { cls: "muted", text: "Countries" }), el("strong", { style: "text-align:right", text: Object.keys(cs).length ? Object.keys(cs).length + " · " + Object.keys(cs).sort().join(", ") : "–" })]));
       var wl = wls[p.lb];
       if (wl && (wl.count != null || (wl.current || []).length)) {
-        var watchedSlugs = {}; mine.forEach(function (f) { if (f.slug) watchedSlugs[f.slug] = f; });
+        var watchedSlugs = {}; allFilms.forEach(function (f) { if (f.p === p && f.slug) watchedSlugs[f.slug] = f; });
         var fromList = Object.keys(wl.ever || {}).filter(function (s) { return watchedSlugs[s] && watchedSlugs[s].date >= (wl.ever[s].firstSeen || "").slice(0, 10); });
         var onIt = wl.count != null ? wl.count : (wl.current || []).length;
         card.appendChild(el("div", { cls: "row" }, [el("span", { cls: "muted", text: "Watched from watchlist" }), el("strong", { text: String(fromList.length) })]));
@@ -308,6 +326,7 @@
     var lcard = el("div", { cls: "card" });
     var seenSlugs = {}; PLAYERS.forEach(function (p) { seenSlugs[p.key] = {}; });
     allFilms.forEach(function (f) { if (f.slug) seenSlugs[f.p.key][f.slug] = true; });
+    PLAYERS.forEach(function (p) { Object.keys(watchedAll[p.key].slugs).forEach(function (sl) { seenSlugs[p.key][sl] = true; }); });
     var urls = Object.keys(lists);
     if (!urls.length) lcard.appendChild(el("p", { cls: "muted", style: "margin:0", text: "No lists tracked yet." }));
     urls.forEach(function (u) {
@@ -330,7 +349,7 @@
       lcard.appendChild(box);
     });
     lcard.appendChild(el("p", { style: "margin:10px 0 0;font-size:13px" }, [el("a", { href: FORMS + "track-list.yml", target: "_blank", rel: "noopener", text: "Track a Letterboxd list" }),
-      el("span", { cls: "muted", text: " (yours, a shared one, or anyone's public list; the same form stops tracking one). Counts use the films in your diaries since 1 Dec." })]));
+      el("span", { cls: "muted", text: " (yours, a shared one, or anyone's public list; the same form stops tracking one). Counts use everything you have watched on Letterboxd." })]));
     app.appendChild(lcard);
 
     // 7. Recently watched
@@ -340,7 +359,7 @@
       var rec = el("ul", { cls: "recent" });
       allFilms.filter(function (f) { return f.p === p; }).slice(0, 15).forEach(function (f) {
         rec.appendChild(el("li", null, [el("span", { cls: "muted", style: "min-width:56px", text: fmt(f.date) }),
-          el("span", { text: f.title + (f.year ? " (" + f.year + ")" : "") + (f.rewatch ? " · rewatch" : "") })]));
+          el("span", { text: f.title + (f.year ? " (" + f.year + ")" : "") + (f.rewatch ? " · rewatch" : "") + (f.marked ? " · ticked as watched" : "") })]));
       });
       if (!rec.childNodes.length) rec.appendChild(el("li", { cls: "muted", text: "Nothing logged yet." }));
       lgrid.appendChild(el("div", { cls: "card", style: "border-color:var(--" + p.cls + ");border-width:2px" }, [
