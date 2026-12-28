@@ -113,6 +113,17 @@ tr.wk-past td{opacity:.6}
 .bd summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--red);padding:4px 0}
 .bd-tbl td{padding:6px 4px;font-size:14px}
 .bd-tbl tr.muted td{color:var(--mute)}
+.celeb-banner{display:block;margin:0 0 14px;padding:12px 16px;border-radius:12px;background:linear-gradient(90deg,var(--p1bg),var(--p2bg));color:var(--ink);text-decoration:none;font-size:15px}
+.celeb-banner:hover{color:var(--ink);filter:brightness(.98)}
+.celeb-hero{background:linear-gradient(135deg,#fff 0%,var(--p1bg) 55%,var(--p2bg) 100%)}
+.celeb-kicker{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);font-weight:600}
+.celeb-big{font-family:Anton,Impact,sans-serif;font-size:56px;line-height:1.05;color:var(--red);margin-top:4px}
+.celeb-winner{font-size:20px;font-weight:700;margin:12px 0 0}
+.celeb-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:14px}
+.celeb-row b{display:block;font-family:Anton,Impact,sans-serif;font-weight:400;font-size:30px;line-height:1.1}
+.celeb-row span{font-size:13px;color:var(--mute)}
+.celeb-line{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+.celeb-line strong{text-align:right}
 .map-wrap{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px;overflow:hidden}
 .map-wrap svg{width:100%;height:auto;display:block;touch-action:manipulation}
 .map-wrap path{fill:#E9E4E2;stroke:#fff;stroke-width:.5;cursor:default}
@@ -136,6 +147,7 @@ tr.wk-past td{opacity:.6}
     <div class="acct" id="acct"></div>
     <nav class="tabs" aria-label="Sections">
       <a href="#tracker" data-tab="tracker">Tracker</a>
+      <a href="#celebrate" data-tab="celebrate">🎉 Celebrate</a>
       <a href="#watch" data-tab="watch">Watchlists</a>
       <a href="#map" data-tab="map">Map</a>
       <a href="#notes" data-tab="notes">Notes</a>
@@ -149,6 +161,7 @@ tr.wk-past td{opacity:.6}
 <main class="wrap">
   <!-- TRACKER -->
   <section class="view" id="v-tracker" aria-labelledby="t-tracker">
+    <a id="celebBanner" href="#celebrate" class="celeb-banner" style="display:none">🎆 The challenge is complete! One December, two cinephiles, a lot of good films. <strong>See the celebration →</strong></a>
     <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">
       <h2 id="t-tracker" class="disp" style="margin:0">Scoreboard</h2>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -209,6 +222,12 @@ tr.wk-past td{opacity:.6}
     </div>
     <p class="muted" style="font-size:13px;margin:6px 0 14px">A dot for every country a film you've logged comes from. Each film counts for one country: the “Country” on its Wikipedia page (the first one, if there are several), so Salaam Bombay! is India. Films without one use Wikidata. Countries update with the hourly Letterboxd sync. Just for fun: the map doesn't change any points.</p>
     <div id="mapBox"></div>
+  </section>
+
+  <!-- CELEBRATE -->
+  <section class="view" id="v-celebrate" aria-labelledby="t-celebrate">
+    <h2 id="t-celebrate" class="disp" style="margin:0 0 12px">The December wrap</h2>
+    <div id="celebrateBox"></div>
   </section>
 
   <!-- NOTES -->

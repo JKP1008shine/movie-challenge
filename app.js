@@ -46,10 +46,11 @@
   function showTab() {
     var h = (location.hash || "#tracker").slice(1);
     var t = h.indexOf("r-") === 0 ? "rules" : (h.indexOf("h-") === 0 ? "howto" : h);
-    if (["tracker", "watch", "map", "notes", "howto", "rules", "pamphlet"].indexOf(t) < 0) t = "tracker";
+    if (["tracker", "celebrate", "watch", "map", "notes", "howto", "rules", "pamphlet"].indexOf(t) < 0) t = "tracker";
     document.querySelectorAll(".tabs a").forEach(function (a) { if (a.dataset.tab === t) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     document.querySelectorAll("section.view").forEach(function (s) { s.classList.toggle("on", s.id === "v-" + t); });
     if (h.indexOf("r-") === 0 || h.indexOf("h-") === 0) { var tg = $(h); if (tg) tg.scrollIntoView(); }
+    if (window.__celebrate) window.__celebrate(t);
   }
   window.addEventListener("hashchange", showTab); showTab();
 
@@ -438,7 +439,7 @@
         textWithLinks(x.text)]));
     });
   }
-  function render() { renderStatus(); renderScore(); renderWeeks(); renderPot(); renderExtras(); renderLog(); renderWatch(); renderMap(); renderNotes(); }
+  function render() { renderStatus(); renderScore(); renderWeeks(); renderPot(); renderExtras(); renderLog(); renderWatch(); renderMap(); renderNotes(); renderCelebrate(); renderBanner(); }
   function yearOf(t) { var m = String(t || "").match(/\b(19\d{2}|20\d{2})\b/); return m ? parseInt(m[1], 10) : null; }
   // What's missing from a player's plan for week i (their list + the picks made for them).
   function readinessWeek(key, i) {
@@ -859,6 +860,140 @@
     }
   }
 
+
+  function renderBanner() {
+    var b = $("celebBanner"); if (!b) return;
+    b.style.display = todayStr() > END ? "" : "none";
+    if (S.loaded && !S.celebChecked) {  // the first time data is in, for the tab already open
+      S.celebChecked = true;
+      var h = (location.hash || "#tracker").slice(1);
+      if (window.__celebrate) window.__celebrate(h === "celebrate" ? "celebrate" : (h === "tracker" || !h ? "tracker" : h));
+    }
+  }
+  /* ---------- the celebration: fireworks and the month in numbers ---------- */
+  function fireworks(seconds) {
+    try { if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return; } catch (e) {}
+    var old = document.getElementById("fw"); if (old) old.remove();
+    var cv = document.createElement("canvas"); cv.id = "fw";
+    cv.setAttribute("aria-hidden", "true");
+    cv.style.cssText = "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:999";
+    document.body.appendChild(cv);
+    var ctx = cv.getContext("2d"), dpr = Math.min(window.devicePixelRatio || 1, 2), W, H;
+    function size() { W = window.innerWidth; H = window.innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+    size(); window.addEventListener("resize", size);
+    var css = getComputedStyle(document.documentElement);
+    var COLORS = [css.getPropertyValue("--p1").trim() || "#6A3FB5", css.getPropertyValue("--p2").trim() || "#0F6E6E",
+      css.getPropertyValue("--red").trim() || "#B3261E", "#E8B400", "#FF7A59", "#3FA7FF"];
+    var rockets = [], sparks = [], t0 = performance.now(), last = t0, nextLaunch = 0, ends = t0 + (seconds || 6) * 1000;
+    function launch() {
+      rockets.push({ x: W * (0.15 + Math.random() * 0.7), y: H + 10, vx: (Math.random() - 0.5) * 60, vy: -(H * (0.9 + Math.random() * 0.5)),
+        ty: H * (0.15 + Math.random() * 0.35), c: COLORS[(Math.random() * COLORS.length) | 0] });
+    }
+    function burst(r) {
+      var n = 70 + (Math.random() * 40 | 0), c2 = COLORS[(Math.random() * COLORS.length) | 0];
+      for (var i = 0; i < n; i++) {
+        var a = Math.random() * Math.PI * 2, sp = 60 + Math.random() * 220;
+        sparks.push({ x: r.x, y: r.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, decay: 0.45 + Math.random() * 0.5, c: i % 3 ? r.c : c2 });
+      }
+    }
+    function frame(now) {
+      var dt = Math.min(0.05, (now - last) / 1000); last = now;
+      ctx.globalCompositeOperation = "destination-out"; ctx.fillStyle = "rgba(0,0,0,0.22)"; ctx.fillRect(0, 0, W, H);
+      ctx.globalCompositeOperation = "lighter";
+      if (now < ends && now > nextLaunch) { launch(); if (Math.random() < 0.35) launch(); nextLaunch = now + 260 + Math.random() * 420; }
+      for (var i = rockets.length - 1; i >= 0; i--) {
+        var r = rockets[i]; r.x += r.vx * dt; r.y += r.vy * dt; r.vy += 380 * dt;
+        ctx.fillStyle = r.c; ctx.beginPath(); ctx.arc(r.x, r.y, 2.4, 0, 6.283); ctx.fill();
+        if (r.y <= r.ty || r.vy >= 0) { burst(r); rockets.splice(i, 1); }
+      }
+      for (var j = sparks.length - 1; j >= 0; j--) {
+        var p = sparks[j]; p.vx *= 0.985; p.vy = p.vy * 0.985 + 90 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= p.decay * dt;
+        if (p.life <= 0) { sparks.splice(j, 1); continue; }
+        ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, 1.8 + p.life * 1.4, 0, 6.283); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      if (now < ends || rockets.length || sparks.length) requestAnimationFrame(frame);
+      else { window.removeEventListener("resize", size); cv.remove(); }
+    }
+    requestAnimationFrame(frame);
+  }
+  // Fireworks once per visit when the challenge is over and the Tracker or Celebrate tab opens
+  window.__celebrate = function (t) {
+    if (todayStr() <= END || (t !== "tracker" && t !== "celebrate")) return;
+    var k = "fw-shown-" + t, seen = false;
+    try { seen = sessionStorage.getItem(k) === "1"; sessionStorage.setItem(k, "1"); } catch (e) { seen = !!window["__" + k]; window["__" + k] = true; }
+    if (!seen) setTimeout(function () { fireworks(t === "celebrate" ? 7 : 5); }, 400);
+  };
+
+  function wrapStats(p) {
+    var r = calc(p.key);
+    var fs = S.films.filter(function (f) { return f.player === p.key && !f.removed && !f.copied && !f.failed && f.date && f.date <= FREE_END; });
+    var seen = {}, uniq = fs.filter(function (f) { var k = norm(f.title); if (seen[k]) return false; seen[k] = true; return true; });
+    var dated = uniq.filter(function (f) { return f.year > 1880; }).sort(function (a, b) { return a.year - b.year; });
+    var decades = {}; dated.forEach(function (f) { decades[Math.floor(f.year / 10) * 10] = true; });
+    var byDay = {}; fs.forEach(function (f) { (byDay[f.date] = byDay[f.date] || []).push(f.title); });
+    var bestDay = Object.keys(byDay).sort(function (a, b) { return byDay[b].length - byDay[a].length || a.localeCompare(b); })[0];
+    var md = mapData(), countries = Object.keys(md.by).filter(function (c) { return (md.by[c].films[p.key] || []).length; })
+      .map(function (c) { return md.by[c].name; }).sort();
+    return { r: r, films: fs.reduce(function (t, f) { return t + filmValue(f); }, 0), oldest: dated[0], newest: dated[dated.length - 1],
+      decades: Object.keys(decades).sort(), bestDay: bestDay, bestDayFilms: bestDay ? byDay[bestDay] : [], countries: countries,
+      themeWeeks: r.weeks.filter(function (w) { return w.done; }).length, quests: Object.keys(r.quests).length, list: uniq };
+  }
+  function renderCelebrate() {
+    var box = $("celebrateBox"); if (!box) return;
+    clear(box);
+    if (!S.loaded) { box.appendChild(el("p", { cls: "muted", text: "Loading…" })); return; }
+    var over = todayStr() > END;
+    var st = PLAYERS.map(function (p) { return { p: p, s: wrapStats(p) }; });
+    var a = st[0], b = st[1];
+    var head = el("div", { cls: "card celeb-hero" });
+    head.appendChild(el("div", { cls: "celeb-kicker", text: over ? "December 2026 · challenge complete" : "December 2026 · still in progress" }));
+    var sumFilms = st.reduce(function (t, x) { return t + x.s.films; }, 0);
+    head.appendChild(el("div", { cls: "celeb-big", text: num(sumFilms) + " films" }));
+    head.appendChild(el("p", { style: "margin:4px 0 0;font-size:16px", text: over
+      ? "Two cinephiles, one month, a real comeback. Here's to a December of good films, honest reviews and a lot of late nights."
+      : "The wrap-up fills in as you go. Fireworks start once the last week ends on 28 Dec." }));
+    if (a && b) {
+      var ta = a.s.r.total, tb = b.s.r.total, w = null;
+      if (ta !== tb) w = ta > tb ? a : b; else if (a.s.r.films !== b.s.r.films) w = a.s.r.films > b.s.r.films ? a : b;
+      head.appendChild(el("p", { cls: "celeb-winner", text: over
+        ? (w ? "🏆 " + w.p.name + " wins, " + num(Math.max(ta, tb)) + " to " + num(Math.min(ta, tb)) + "." : "🤝 A dead heat. Time for the trivia tiebreak.")
+        : (w ? w.p.name + " leads, " + num(Math.max(ta, tb)) + " to " + num(Math.min(ta, tb)) + "." : "Level on points.") }));
+      var both = a.s.list.filter(function (f) { return b.s.list.some(function (g) { return filmMatches(g, f.title); }); }).map(function (f) { return f.title; });
+      var allC = {}; st.forEach(function (x) { x.s.countries.forEach(function (c) { allC[c] = true; }); });
+      var pot = st.reduce(function (t, x) { return t + x.s.r.owes; }, 0);
+      head.appendChild(el("div", { cls: "celeb-row" }, [
+        el("div", null, [el("b", { text: String(Object.keys(allC).length) }), el("span", { text: "countries between you" })]),
+        el("div", null, [el("b", { text: String(both.length) }), el("span", { text: "films you both watched" })]),
+        el("div", null, [el("b", { text: rupees(pot) }), el("span", { text: "in the pot" })])]));
+      if (both.length) head.appendChild(el("p", { cls: "muted", style: "margin:8px 0 0;font-size:13px", text: "Both of you: " + both.join(" · ") }));
+    }
+    head.appendChild(el("button", { cls: "btn", type: "button", style: "margin-top:14px", text: "🎆 Fireworks again", onclick: function () { fireworks(6); } }));
+    box.appendChild(head);
+    var grid = el("div", { cls: "score", style: "margin-top:16px" });
+    st.forEach(function (x) {
+      var s = x.s, p = x.p;
+      function line(k, v) { return el("div", { cls: "celeb-line" }, [el("span", { cls: "muted", text: k }), el("strong", { text: v })]); }
+      grid.appendChild(el("article", { cls: "card pcard " + p.cls }, [
+        el("h3", { cls: "pname", style: "margin:0 0 8px;color:var(--" + p.cls + ")", text: p.name }),
+        line("Films in December", num(s.films)),
+        line("Final score", num(s.r.total) + " pts"),
+        line("Countries", s.countries.length ? s.countries.length + " · " + s.countries.join(", ") : "–"),
+        line("Oldest film", s.oldest ? s.oldest.title + " (" + s.oldest.year + ")" : "–"),
+        line("Newest film", s.newest ? s.newest.title + " (" + s.newest.year + ")" : "–"),
+        line("Decades covered", s.decades.length ? s.decades.map(function (d) { return "'" + String(d).slice(2) + "s"; }).join(" ") : "–"),
+        line("Biggest day", s.bestDay ? fmtDate(s.bestDay) + " · " + s.bestDayFilms.length + " film" + (s.bestDayFilms.length > 1 ? "s" : "") : "–"),
+        line("Picks watched", s.r.picks.watched + " of " + s.r.picks.total),
+        line("Theme weeks completed", s.themeWeeks + " of " + WEEKS.length),
+        line("Side quests", String(s.quests)),
+        el("details", { cls: "bd" }, [el("summary", { text: "Every film" }),
+          el("ol", { style: "margin:6px 0 0;padding-left:20px;font-size:14px" }, s.list.slice().sort(function (m, n) { return (m.date || "").localeCompare(n.date || ""); })
+            .map(function (f) { return el("li", { text: f.title + (f.year ? " (" + f.year + ")" : "") + " · " + fmtDate(f.date) }); }))])
+      ]));
+    });
+    box.appendChild(grid);
+  }
+
   /* ---------- loading ---------- */
   var CACHE = "movie-challenge-cache-v1";
   function load(force) {
@@ -887,7 +1022,7 @@
     var ctryP = fetch("data/countries.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
       .then(function (c) { S.ctry = c || {}; });
     if (!S.world) fetch("assets/world.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
-      .then(function (w) { S.world = w; S.ctryIdx = null; renderMap(); });
+      .then(function (w) { S.world = w; S.ctryIdx = null; renderMap(); renderCelebrate(); });
     Promise.all([page(1), lockedP, lbP, ctryP]).then(function (res) {
       S.locks = res[1]; S.lb = res[2];
       classify(all); S.loaded = true; S.updated = new Date();
