@@ -167,12 +167,14 @@ def tmdb_of(slug):
     except Exception:
         return ""
 
+STATUS = {}
 added = 0
 for user in users:
     try:
         rows = diary_rows(user)
     except Exception as e:
         print(f"Couldn't read {user}'s diary pages: {e}")
+        STATUS.setdefault("diaryPages", {})[user] = {"error": str(e)[:200], "at": now}
         continue
     have = {(e.get("watchedDate"), slug_of(e.get("link"))) for e in entries.values() if e.get("user") == user}
     for r in rows:
@@ -187,6 +189,7 @@ for user in users:
         have.add((r["date"], r["slug"]))
         added += 1
     print(f"Diary pages {user}: {len(rows)} rows read")
+    STATUS.setdefault("diaryPages", {})[user] = {"rows": len(rows), "at": now}
 if added:
     print(f"Added {added} entries from the diary pages that the feed had missed.")
 
@@ -546,8 +549,18 @@ def sync_watched():
         rec = known.get(user)
         first = rec is None or not rec.get("films")
         rec = rec or {"films": {}}
+        # Newest-first ("by date") lets us stop early; Letterboxd sometimes refuses that page to
+        # servers, so fall back to the plain Films page (sorted by release date: read it whole,
+        # at most every 3 hours once the back catalogue is in).
         films, count, err, _ = read_posters(f"https://letterboxd.com/{user}/films/by/date/", max_pages=80 if first else 10,
                                             known=None if first else set(rec["films"]))
+        if not films:
+            hour = int(now[11:13])
+            if first or hour % 3 == 0:
+                films, count, err2, _ = read_posters(f"https://letterboxd.com/{user}/films/", max_pages=80)
+                err = err2 if not films else ""
+            else:
+                err = (err + " (plain Films page next read at the next 3-hourly run)").strip()
         rec["fetchedAt"], rec["err"] = now, err
         if not films:
             known[user] = rec
@@ -575,3 +588,10 @@ try:
     lookup_countries()  # again, for any newly ticked films
 except Exception as e:  # optional; never break the diary sync
     print(f"Watched-films sync skipped: {e}")
+
+# What each step managed this run (for checking problems from the repo)
+try:
+    with open("data/sync-status.json", "w", encoding="utf-8") as f:
+        json.dump(dict(STATUS, at=now), f, indent=1, sort_keys=True)
+except Exception:
+    pass
