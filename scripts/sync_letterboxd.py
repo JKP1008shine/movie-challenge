@@ -40,6 +40,10 @@ def review_text(desc):
     desc = html.unescape(desc)
     return re.sub(r"[ \t]+", " ", desc).strip()[:2000]
 
+def slug_of(link):
+    m = re.search(r"/film/([^/]+)/", link or "")
+    return m.group(1) if m else ""
+
 ok = 0
 for user in users:
     url = f"https://letterboxd.com/{user}/rss/"
@@ -88,7 +92,12 @@ for user in users:
         }
         old = entries.get(guid)
         if old is None:
-            rec["firstSeen"] = now
+            # the same viewing may already be here from the diary pages (below): the feed's copy replaces it
+            for g2, e2 in list(entries.items()):
+                if e2.get("source") == "diary" and e2.get("user") == user and e2.get("watchedDate") == watched and slug_of(e2.get("link")) == slug_of(rec["link"]):
+                    rec["firstSeen"] = e2.get("firstSeen", now)
+                    del entries[g2]
+            rec.setdefault("firstSeen", now)
             entries[guid] = rec
             continue
         # Keep the first version; record changes so the site can flag them.
@@ -110,7 +119,78 @@ for user in users:
             e["removed"] = gone
             e.setdefault("changes", []).append({"at": now, "field": "removed", "from": not gone, "to": gone})
 
-if ok:
+
+# ---------- Backfill from the diary pages ----------
+# The RSS feed only holds a user's latest ~20 items (lists included), so if more than about 10
+# films are logged between two syncs, or the sync didn't run for a while, some would be missed.
+# The diary pages list every entry (50 a page, newest first): anything there that we don't
+# have yet is added. These entries have no review text and no logging time.
+LB_HEADERS = {"User-Agent": "Mozilla/5.0 (movie-challenge sync; github.com/JKP1008shine/movie-challenge)"}
+
+def get_page(url):
+    with urllib.request.urlopen(urllib.request.Request(url, headers=LB_HEADERS), timeout=30) as r:
+        return r.read().decode("utf-8", "replace")
+
+def diary_rows(user, max_pages=6):
+    rows = []
+    for page in range(1, max_pages + 1):
+        url = f"https://letterboxd.com/{user}/films/diary/" + (f"page/{page}/" if page > 1 else "")
+        page_html = get_page(url)
+        chunks = re.split(r"<tr\b[^>]*\bdiary-entry-row\b", page_html)[1:]
+        if not chunks:
+            break
+        oldest = None
+        for c in chunks:
+            c = c.split("</tr>")[0]
+            d = re.search(r"/films/diary/for/(\d{4})/(\d{2})/(\d{2})/", c)
+            slug = (re.search(r'data-(?:film|item)-slug="([^"]+)"', c) or re.search(r'data-(?:target|item)-link="/film/([^/"]+)/', c)
+                    or re.search(r'href="/[^/"]+/film/([^/"]+)/', c))
+            if not d or not slug:
+                continue
+            date = "-".join(d.groups())
+            name = (re.search(r'data-(?:film|item)-name="([^"]+)"', c) or re.search(r'<h3[^>]*>\s*<a[^>]*>([^<]+)</a>', c)
+                    or re.search(r'alt="([^"]+)"', c))
+            year = re.search(r'td-released[^>]*>\s*(?:<[^>]+>\s*)*(\d{4})', c)
+            vid = re.search(r'data-viewing-id="(\d+)"', c)
+            rewatch = bool(re.search(r'td-rewatch\b(?![^"]*icon-status-off)', c))
+            rows.append({"date": date, "slug": slug.group(1), "name": html.unescape(name.group(1).strip()) if name else slug.group(1),
+                         "year": year.group(1) if year else "", "vid": vid.group(1) if vid else "", "rewatch": rewatch})
+            oldest = date if oldest is None or date < oldest else oldest
+        if oldest is not None and oldest < START:
+            break  # past the start of the challenge: nothing older is needed
+    return rows
+
+def tmdb_of(slug):
+    try:
+        m = re.search(r'data-tmdb-id="(\d+)"', get_page(f"https://letterboxd.com/film/{slug}/"))
+        return m.group(1) if m else ""
+    except Exception:
+        return ""
+
+added = 0
+for user in users:
+    try:
+        rows = diary_rows(user)
+    except Exception as e:
+        print(f"Couldn't read {user}'s diary pages: {e}")
+        continue
+    have = {(e.get("watchedDate"), slug_of(e.get("link"))) for e in entries.values() if e.get("user") == user}
+    for r in rows:
+        if not (START <= r["date"] <= END) or (r["date"], r["slug"]) in have:
+            continue
+        guid = "diary-" + (r["vid"] or f'{user}-{r["slug"]}-{r["date"]}')
+        if guid in entries:
+            continue
+        entries[guid] = {"user": user, "title": r["name"], "year": r["year"], "watchedDate": r["date"], "rewatch": r["rewatch"],
+                         "tmdbId": tmdb_of(r["slug"]), "link": f'https://letterboxd.com/{user}/film/{r["slug"]}/',
+                         "loggedAt": "", "review": "", "firstSeen": now, "source": "diary"}
+        have.add((r["date"], r["slug"]))
+        added += 1
+    print(f"Diary pages {user}: {len(rows)} rows read")
+if added:
+    print(f"Added {added} entries from the diary pages that the feed had missed.")
+
+if ok or added:
     data["syncedAt"] = now
     os.makedirs("data", exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as f:
@@ -314,9 +394,14 @@ except Exception as e:  # the map is optional; never break the diary sync
 WATCHLISTS = "data/watchlists.json"
 
 def read_watchlist(user):
-    films, count, err = {}, None, ""
+    films, count, err, _ = read_posters(f"https://letterboxd.com/{user}/watchlist/")
+    return films, count, err
+
+def read_posters(base):
+    """Every film poster on a Letterboxd watchlist or list, across its pages: {slug: name}."""
+    films, count, err, title = {}, None, "", ""
     for page in range(1, 40):
-        url = f"https://letterboxd.com/{user}/watchlist/" + (f"page/{page}/" if page > 1 else "")
+        url = base + (f"page/{page}/" if page > 1 else "")
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (movie-challenge sync; github.com/JKP1008shine/movie-challenge)"})
             with urllib.request.urlopen(req, timeout=30) as r:
@@ -325,9 +410,12 @@ def read_watchlist(user):
             err = str(e)[:200]
             break
         if count is None:
-            m = re.search(r"wants to see\s*([\d,]+)\s*(?:title|film)", page_html)
+            m = re.search(r"wants to see\s*([\d,]+)\s*(?:title|film)", page_html) or re.search(r'"numberOfItems"\s*:\s*(\d+)', page_html)
             if m:
                 count = int(m.group(1).replace(",", ""))
+        if not title:
+            t = re.search(r'<meta property="og:title" content="([^"]+)"', page_html)
+            title = html.unescape(t.group(1)) if t else ""
         before = len(films)
         # Posters carry the film's slug and name in data attributes (names differ between Letterboxd versions)
         for m in re.finditer(r"<(?:div|li)\b[^>]*?(?:data-(?:film|item)-slug|data-target-link|data-item-link)=[^>]*>", page_html):
@@ -342,7 +430,7 @@ def read_watchlist(user):
             films.setdefault(slug, html.unescape(name))
         if len(films) == before or (count is not None and len(films) >= count):
             break
-    return films, count, err
+    return films, count, err, title
 
 def sync_watchlists():
     known = json.load(open(WATCHLISTS, encoding="utf-8")) if os.path.exists(WATCHLISTS) else {}
@@ -368,3 +456,69 @@ try:
     sync_watchlists()
 except Exception as e:  # optional; never break the diary sync
     print(f"Watchlist sync skipped: {e}")
+
+
+# ---------- Shared Letterboxd lists (WatchOut): lists you're watching your way through ----------
+# Added or removed with the "Track a Letterboxd list" form (an issue). Each tracked list's films
+# go to data/lists.json; the WatchOut page shows how many each of you has watched.
+LISTS = "data/lists.json"
+
+def tracked_lists():
+    import urllib.parse
+    repo = os.environ.get("GITHUB_REPOSITORY") or re.search(r'repo:\s*"([^"]+)"', open("config.js", encoding="utf-8").read()).group(1)
+    headers = {"Accept": "application/vnd.github+json", "User-Agent": "movie-challenge-sync"}
+    if os.environ.get("GITHUB_TOKEN"):
+        headers["Authorization"] = "Bearer " + os.environ["GITHUB_TOKEN"]
+    issues, page = [], 1
+    while page <= 5:
+        with urllib.request.urlopen(urllib.request.Request(f"https://api.github.com/repos/{repo}/issues?state=open&per_page=100&page={page}", headers=headers), timeout=30) as r:
+            batch = json.load(r)
+        issues += batch
+        if len(batch) < 100:
+            break
+        page += 1
+    wanted = {}
+    for i in sorted(issues, key=lambda x: x.get("created_at", "")):
+        body = i.get("body") or ""
+        m = re.search(r"###\s*Letterboxd list link\s*\n+\s*(\S+)", body)
+        if not m:
+            continue
+        u = re.match(r"https?://(?:www\.)?letterboxd\.com/([^/\s]+)/list/([^/\s]+)", m.group(1).strip())
+        if not u:
+            continue
+        url = f"https://letterboxd.com/{u.group(1)}/list/{u.group(2)}/"
+        stop = re.search(r"###\s*Track or stop\?\s*\n+\s*Stop", body, re.I)
+        nm = re.search(r"###\s*What do you call it\?\s*\n+\s*(.+)", body)
+        name = nm.group(1).strip() if nm and not nm.group(1).strip().startswith("_No response_") else ""
+        if stop:
+            wanted.pop(url, None)
+        else:
+            wanted[url] = {"name": name, "addedBy": (i.get("user") or {}).get("login", ""), "issue": i.get("number")}
+    return wanted
+
+def sync_lists():
+    known = json.load(open(LISTS, encoding="utf-8")) if os.path.exists(LISTS) else {}
+    try:
+        wanted = tracked_lists()
+    except Exception as e:
+        print(f"Couldn't read the list requests: {e}")
+        return
+    out = {}
+    for url, meta in wanted.items():
+        rec = dict(known.get(url, {}), **{k: v for k, v in meta.items() if v or k not in known.get(url, {})})
+        films, count, err, title = read_posters(url)
+        rec["fetchedAt"], rec["err"] = now, err
+        if films:
+            rec["films"] = films
+            rec["count"] = count if count is not None else len(films)
+        if title and not rec.get("title"):
+            rec["title"] = title
+        out[url] = rec
+        print(f"List {url}: {len(films)} films" + (f" ({err})" if err else ""))
+    with open(LISTS, "w", encoding="utf-8") as f:
+        json.dump(out, f, ensure_ascii=False, indent=1, sort_keys=True)
+
+try:
+    sync_lists()
+except Exception as e:  # optional; never break the diary sync
+    print(f"List sync skipped: {e}")

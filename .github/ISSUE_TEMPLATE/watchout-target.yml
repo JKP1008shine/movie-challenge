@@ -1,0 +1,28 @@
+name: "🎯 Change the WatchOut target"
+description: "Set how many films the two of you aim to watch together each month. Either of you can change it; the latest one counts."
+title: "[Target] "
+labels: ["watchout-target"]
+body:
+  - type: input
+    id: target
+    attributes:
+      label: Monthly target (films together)
+      description: A whole number, for both of you combined.
+      placeholder: "20"
+    validations:
+      required: true
+  - type: dropdown
+    id: from
+    attributes:
+      label: Starting
+      options:
+        - "This month"
+        - "Next month"
+      default: 0
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Note (optional)
+      description: Why the change? Shows on GitHub with the change.

@@ -1,0 +1,29 @@
+name: "📋 Track a Letterboxd list (WatchOut)"
+description: "Add a Letterboxd list you're watching your way through (one of yours, a shared one, anyone's public list). WatchOut shows how much of it each of you has watched."
+title: "[List] "
+labels: ["watchout-list"]
+body:
+  - type: input
+    id: link
+    attributes:
+      label: Letterboxd list link
+      description: Open the list on Letterboxd and copy the address, like https://letterboxd.com/sankalpd000/list/sin-recommends/
+      placeholder: "https://letterboxd.com/username/list/list-name/"
+    validations:
+      required: true
+  - type: input
+    id: name
+    attributes:
+      label: What do you call it?
+      description: Optional. A short name to show on WatchOut; leave empty to use the list's own title.
+      placeholder: "Sin recommends"
+  - type: dropdown
+    id: action
+    attributes:
+      label: Track or stop?
+      options:
+        - "Track this list"
+        - "Stop tracking this list"
+      default: 0
+    validations:
+      required: true
