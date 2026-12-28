@@ -76,49 +76,78 @@
     var hit = (w.countries || []).filter(function (x) { return x.code === code; })[0];
     return { code: code, name: ci.names[code] || (hit && hit.name) || code };
   }
-  function drawMap(box, films, ctry, world) {
+  function drawMap(box, films, ctry, world, who) {
     box.textContent = "";
     var by = {}, unknown = [];
     films.forEach(function (f) {
+      if (who !== "both" && f.p.key !== who) return;
       var c = filmCountry(f, ctry, world);
       if (!c) { unknown.push(f); return; }
-      var o = by[c.code] || (by[c.code] = { name: c.name, films: {} });
-      (o.films[f.p.key] = o.films[f.p.key] || []).push(f);
+      var o = by[c.code] || (by[c.code] = { code: c.code, name: c.name, films: {}, n: 0 });
+      (o.films[f.p.key] = o.films[f.p.key] || []).push(f); o.n++;
     });
     var W = world.w, H = world.h, sc = W / 360, pos = {};
     world.countries.forEach(function (c) { if (c.c) pos[c.id] = c.c; });
     Object.keys(MICRO).forEach(function (k) { pos[k] = [(MICRO[k][1] + 180) * sc, (84 - MICRO[k][2]) * sc]; });
-    function rad(n) { return 6 + 2 * (Math.min(n, 5) - 1); }
-    var svg = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="World map with a dot for each country your films come from">';
-    world.countries.forEach(function (c) { svg += '<path d="' + c.d + '"></path>'; });
-    Object.keys(by).forEach(function (code) {
+    var codes = Object.keys(by).sort(function (x, y) { return by[y].n - by[x].n; });
+    var maxN = codes.length ? by[codes[0]].n : 1;
+    function rad(n) { return 7 + 15 * Math.sqrt(n / Math.max(maxN, 1)); }
+    var pl = who === "both" ? null : PLAYERS.filter(function (p) { return p.key === who; })[0];
+    var col = pl ? "var(--" + pl.cls + ")" : "var(--chill)";
+    var svg = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="World map of the countries your films come from, with counts">' +
+      '<defs><radialGradient id="glow"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>';
+    world.countries.forEach(function (c) { svg += '<path class="' + (by[c.id] ? "seen" : "") + '" d="' + c.d + '"></path>'; });
+    codes.slice().reverse().forEach(function (code) {   // biggest last, so small dots stay visible under it
       var o = by[code], at = pos[code]; if (!at) return;
-      var a = (o.films[PLAYERS[0].key] || []).length, b = PLAYERS[1] ? (o.films[PLAYERS[1].key] || []).length : 0;
-      function dot(x, n, cls) { return '<circle data-id="' + code + '" cx="' + x.toFixed(1) + '" cy="' + at[1].toFixed(1) + '" r="' + rad(n) + '" style="fill:var(--' + cls + ')"></circle>'; }
-      if (a && b) svg += dot(at[0] - rad(a) * 0.85, a, "p1") + dot(at[0] + rad(b) * 0.85, b, "p2");
-      else if (a) svg += dot(at[0], a, "p1"); else if (b) svg += dot(at[0], b, "p2");
+      var r = rad(o.n), fill = col;
+      if (who === "both") {   // shared countries get a two-colour ring
+        var a = (o.films[PLAYERS[0].key] || []).length, b2 = PLAYERS[1] ? (o.films[PLAYERS[1].key] || []).length : 0;
+        if (a && b2) svg += '<circle cx="' + at[0].toFixed(1) + '" cy="' + at[1].toFixed(1) + '" r="' + (r + 2.5).toFixed(1) + '" class="ring" style="stroke:var(--p1)" stroke-dasharray="' + (Math.PI * (r + 2.5) * 2 * a / (a + b2)).toFixed(1) + ' 999"></circle>' +
+          '<circle cx="' + at[0].toFixed(1) + '" cy="' + at[1].toFixed(1) + '" r="' + (r + 2.5).toFixed(1) + '" class="ring" style="stroke:var(--p2)" stroke-dasharray="0 ' + (Math.PI * (r + 2.5) * 2 * a / (a + b2)).toFixed(1) + ' 999"></circle>';
+        else fill = a ? "var(--p1)" : "var(--p2)";
+      }
+      svg += '<g class="pin" data-id="' + code + '"><circle cx="' + at[0].toFixed(1) + '" cy="' + at[1].toFixed(1) + '" r="' + r.toFixed(1) + '" style="fill:' + fill + '"></circle>' +
+        '<circle cx="' + (at[0] - r * 0.3).toFixed(1) + '" cy="' + (at[1] - r * 0.3).toFixed(1) + '" r="' + (r * 0.7).toFixed(1) + '" fill="url(#glow)" pointer-events="none"></circle>' +
+        '<text x="' + at[0].toFixed(1) + '" y="' + (at[1] + Math.min(r * 0.42, 6)).toFixed(1) + '" style="font-size:' + Math.max(10, Math.min(16, r * 0.95)).toFixed(0) + 'px">' + o.n + "</text></g>";
     });
     svg += "</svg>";
     var wrap = el("div", { cls: "map-wrap" }); wrap.innerHTML = svg;
-    wrap.querySelectorAll("circle[data-id]").forEach(function (n) {
+    wrap.querySelectorAll("g.pin").forEach(function (n) {
       var o = by[n.getAttribute("data-id")], tt = document.createElementNS("http://www.w3.org/2000/svg", "title");
-      tt.textContent = o.name + ": " + PLAYERS.filter(function (p) { return (o.films[p.key] || []).length; }).map(function (p) { return p.name + " " + o.films[p.key].length; }).join(", ");
+      tt.textContent = o.name + ": " + o.n + " film" + (o.n > 1 ? "s" : "");
       n.appendChild(tt);
     });
-    var detail = el("div", { style: "margin-top:10px;min-height:20px;font-size:14px" });
-    wrap.addEventListener("click", function (e) {
-      var n = e.target.closest("circle[data-id]"); if (!n) return;
-      var o = by[n.getAttribute("data-id")]; detail.textContent = "";
-      detail.appendChild(el("strong", { text: o.name + ": " }));
-      PLAYERS.forEach(function (p) { var fs = o.films[p.key] || []; if (fs.length) detail.appendChild(el("span", null, [el("span", { cls: "dot", style: "background:var(--" + p.cls + ");margin-left:8px" }), fs.map(function (f) { return f.title; }).join(", ")])); });
-    });
+    var detail = el("div", { cls: "map-detail" });
+    function show(code) {
+      var o = by[code]; detail.textContent = ""; if (!o) return;
+      detail.appendChild(el("div", { style: "font-weight:700;margin-bottom:4px", text: o.name + " · " + o.n + " film" + (o.n > 1 ? "s" : "") }));
+      PLAYERS.forEach(function (p) {
+        var fs = o.films[p.key] || []; if (!fs.length) return;
+        detail.appendChild(el("div", { style: "font-size:14px" }, [el("span", { cls: "dot", style: "background:var(--" + p.cls + ")" }),
+          el("strong", { text: p.name + ": " }), fs.map(function (f) { return f.title + (f.year ? " (" + f.year + ")" : ""); }).join(", ")]));
+      });
+    }
+    wrap.addEventListener("click", function (e) { var n = e.target.closest("g.pin"); if (n) show(n.getAttribute("data-id")); });
     box.appendChild(wrap);
-    box.appendChild(el("div", { cls: "muted", style: "display:flex;gap:14px;flex-wrap:wrap;font-size:13px;margin-top:8px" }, PLAYERS.map(function (p) {
-      return el("span", null, [el("span", { cls: "dot", style: "background:var(--" + p.cls + ")" }), p.name + ": " + Object.keys(by).filter(function (c) { return (by[c].films[p.key] || []).length; }).length + " countries"]);
-    }).concat([el("span", { text: "Two dots = you've both been there · bigger = more films · tap a dot" })])));
+    // summary + the top countries, ranked
+    var total = codes.reduce(function (t, c) { return t + by[c].n; }, 0);
+    box.appendChild(el("div", { cls: "map-sum" }, [
+      el("div", null, [el("b", { text: String(codes.length) }), el("span", { text: "countries" })]),
+      el("div", null, [el("b", { text: String(total) }), el("span", { text: "films on the map" })]),
+      who === "both" && PLAYERS.length > 1 ? el("div", null, [el("b", { text: String(codes.filter(function (c) { return PLAYERS.every(function (p) { return (by[c].films[p.key] || []).length; }); }).length) }), el("span", { text: "shared countries" })]) : null]));
+    var chips = el("div", { cls: "chips" });
+    codes.forEach(function (c) {
+      var b3 = el("button", { type: "button", cls: "chip", text: by[c].name + " " }); b3.appendChild(el("b", { text: String(by[c].n) }));
+      b3.addEventListener("click", function () { show(c); });
+      chips.appendChild(b3);
+    });
+    box.appendChild(chips);
     box.appendChild(detail);
-    if (unknown.length) box.appendChild(el("p", { cls: "muted", style: "font-size:12px;margin:6px 0 0", text: "Country not known yet for: " + unknown.map(function (f) { return f.title; }).join(", ") + ". New films get theirs within the hour." }));
-    return Object.keys(by).length;
+    if (who === "both") box.appendChild(el("div", { cls: "muted", style: "font-size:12px;margin-top:8px" }, [
+      el("span", { cls: "dot", style: "background:var(--chill)" }), "Both of you watched films from there (the ring shows the split) · ",
+      el("span", { cls: "dot", style: "background:var(--p1)" }), PLAYERS[0].name + " only · ",
+      el("span", { cls: "dot", style: "background:var(--p2)" }), (PLAYERS[1] ? PLAYERS[1].name : "") + " only · the number is the films from that country. Tap a dot or a country name."]));
+    if (unknown.length) box.appendChild(el("p", { cls: "muted", style: "font-size:12px;margin:6px 0 0", text: "Country not known yet for: " + unknown.map(function (f) { return f.title; }).join(", ") + "." }));
   }
 
   var REPO = CFG.repo || "", FORMS = "https://github.com/" + REPO + "/issues/new?template=";
@@ -250,23 +279,27 @@
     app.appendChild(grid);
     app.querySelector(".allc").textContent = String(Object.keys(allCountries).length);
 
-    // 5. The map: since WatchOut began, or all time (December challenge included)
+    // 5. The map: everything you've watched, together or one of you
     if (world) {
       app.appendChild(el("h2", { text: "Map" }));
       var mcard = el("div", { cls: "card" }), mbox = el("div");
-      var view = "watchout";
-      var btns = el("div", { style: "display:flex;gap:8px;margin-bottom:10px" });
+      var who = "both", span = "all";
+      var row1 = el("div", { cls: "seg" }), row2 = el("div", { cls: "seg" });
       function paint() {
-        btns.textContent = "";
-        [["watchout", "Since WatchOut began"], ["all", "All time, December included"]].forEach(function (o) {
-          var b = el("button", { type: "button", cls: "tbtn" + (view === o[0] ? " on" : ""), text: o[1] });
-          b.addEventListener("click", function () { view = o[0]; paint(); });
-          btns.appendChild(b);
+        row1.textContent = ""; row2.textContent = "";
+        [["both", "Together"]].concat(PLAYERS.map(function (p) { return [p.key, p.name]; })).forEach(function (o) {
+          var b = el("button", { type: "button", cls: "tbtn" + (who === o[0] ? " on" : ""), text: o[1] });
+          b.addEventListener("click", function () { who = o[0]; paint(); }); row1.appendChild(b);
         });
-        var seen = {}, list = (view === "all" ? allFilms : films).filter(function (f) { var k = f.p.key + "|" + f.title.toLowerCase(); if (seen[k]) return false; seen[k] = true; return true; });
-        drawMap(mbox, list, ctry, world);
+        [["all", "All time"], ["watchout", "Since WatchOut began"]].forEach(function (o) {
+          var b = el("button", { type: "button", cls: "tbtn sm" + (span === o[0] ? " on" : ""), text: o[1] });
+          b.addEventListener("click", function () { span = o[0]; paint(); }); row2.appendChild(b);
+        });
+        var seen = {}, list = (span === "all" ? allFilms : films).filter(function (f) { var k = f.p.key + "|" + f.title.toLowerCase(); if (seen[k]) return false; seen[k] = true; return true; });
+        drawMap(mbox, list, ctry, world, who);
       }
-      mcard.appendChild(btns); mcard.appendChild(mbox); app.appendChild(mcard);
+      mcard.appendChild(el("div", { style: "display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px" }, [row1, row2]));
+      mcard.appendChild(mbox); app.appendChild(mcard);
       paint();
     }
 
