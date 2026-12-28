@@ -301,15 +301,19 @@
     app.appendChild(lcard);
 
     // 7. Recently watched
-    app.appendChild(el("h2", { text: "Recently watched" }));
-    var rec = el("ul", { cls: "recent" });
-    films.slice(0, 15).forEach(function (f) {
-      rec.appendChild(el("li", null, [el("span", { cls: "muted", style: "min-width:56px", text: fmt(f.date) }),
-        el("span", { cls: "dot", style: "background:var(--" + f.p.cls + ");margin-top:6px" }),
-        el("span", { text: f.title + (f.year ? " (" + f.year + ")" : "") + (f.rewatch ? " · rewatch" : "") })]));
+    app.appendChild(el("h2", { text: "Latest 15 films" }));
+    var lgrid = el("div", { cls: "grid2" });
+    PLAYERS.forEach(function (p) {
+      var rec = el("ul", { cls: "recent" });
+      allFilms.filter(function (f) { return f.p === p; }).slice(0, 15).forEach(function (f) {
+        rec.appendChild(el("li", null, [el("span", { cls: "muted", style: "min-width:56px", text: fmt(f.date) }),
+          el("span", { text: f.title + (f.year ? " (" + f.year + ")" : "") + (f.rewatch ? " · rewatch" : "") })]));
+      });
+      if (!rec.childNodes.length) rec.appendChild(el("li", { cls: "muted", text: "Nothing logged yet." }));
+      lgrid.appendChild(el("div", { cls: "card", style: "border-color:var(--" + p.cls + ");border-width:2px" }, [
+        el("h3", { cls: "disp " + p.cls, style: "font-size:22px;margin:0 0 6px", text: p.name }), rec]));
     });
-    if (!films.length) rec.appendChild(el("li", { cls: "muted", text: "Nothing logged yet. Log a film in your Letterboxd diary and it shows here within the hour." }));
-    app.appendChild(el("div", { cls: "card" }, [rec]));
+    app.appendChild(lgrid);
 
     app.appendChild(el("footer", null, ["Films come from your Letterboxd diaries, synced every hour" + (lb.syncedAt ? " (last: " + new Date(lb.syncedAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) + ")" : "") + ". No points, no fines: just the shared target. ",
       el("a", { href: "index.html", text: "Back to the December challenge" }), "."]));
