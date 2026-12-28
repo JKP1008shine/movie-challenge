@@ -1,4 +1,5 @@
-"""Copies each player's December Letterboxd diary entries into data/letterboxd.json.
+"""Copies each player's Letterboxd diary entries (from 1 Dec 2026 on) into data/letterboxd.json,
+and each player's Letterboxd watchlist into data/watchlists.json (for the chill-phase page).
 
 Run every hour by the "Sync Letterboxd" GitHub Action. Reads each player's public
 diary feed (https://letterboxd.com/USERNAME/rss/). Entries are only ever added or
@@ -10,7 +11,7 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 
-START, END = "2026-12-01", "2026-12-31"
+START, END = "2026-12-01", "2099-12-31"  # the December challenge, then the chill phase: keep everything from 1 Dec
 OUT = "data/letterboxd.json"
 
 cfg = open("config.js", encoding="utf-8").read()
@@ -305,3 +306,65 @@ try:
     lookup_countries()
 except Exception as e:  # the map is optional; never break the diary sync
     print(f"Country lookup skipped: {e}")
+
+
+# ---------- Watchlists (chill phase): what's on each Letterboxd watchlist ----------
+# Read from the public watchlist pages. "ever" remembers every film seen there, so the page can
+# count films watched from the watchlist after Letterboxd removes them from it.
+WATCHLISTS = "data/watchlists.json"
+
+def read_watchlist(user):
+    films, count, err = {}, None, ""
+    for page in range(1, 40):
+        url = f"https://letterboxd.com/{user}/watchlist/" + (f"page/{page}/" if page > 1 else "")
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (movie-challenge sync; github.com/JKP1008shine/movie-challenge)"})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                page_html = r.read().decode("utf-8", "replace")
+        except Exception as e:
+            err = str(e)[:200]
+            break
+        if count is None:
+            m = re.search(r"wants to see\s*([\d,]+)\s*(?:title|film)", page_html)
+            if m:
+                count = int(m.group(1).replace(",", ""))
+        before = len(films)
+        # Posters carry the film's slug and name in data attributes (names differ between Letterboxd versions)
+        for m in re.finditer(r"<(?:div|li)\b[^>]*?(?:data-(?:film|item)-slug|data-target-link|data-item-link)=[^>]*>", page_html):
+            tag = m.group(0)
+            slug = (re.search(r'data-(?:film|item)-slug="([^"]+)"', tag) or re.search(r'data-(?:target|item)-link="/film/([^/"]+)/', tag) or [None, None])[1]
+            if not slug:
+                continue
+            name = (re.search(r'data-(?:film|item)-name="([^"]+)"', tag) or re.search(r'data-(?:item-full-display-name|film-name)="([^"]+)"', tag) or [None, ""])[1]
+            if not name:  # older pages: the poster image's alt text
+                alt = re.search(r'alt="([^"]+)"', page_html[m.end():m.end() + 400])
+                name = alt.group(1) if alt else ""
+            films.setdefault(slug, html.unescape(name))
+        if len(films) == before or (count is not None and len(films) >= count):
+            break
+    return films, count, err
+
+def sync_watchlists():
+    known = json.load(open(WATCHLISTS, encoding="utf-8")) if os.path.exists(WATCHLISTS) else {}
+    for user in users:
+        films, count, err = read_watchlist(user)
+        rec = known.setdefault(user, {"ever": {}})
+        rec["fetchedAt"] = now
+        rec["err"] = err
+        if not films and err:
+            continue  # couldn't read it this time: keep what we had
+        rec["count"] = count if count is not None else len(films)
+        rec["current"] = sorted(films)
+        for slug, name in films.items():
+            e = rec["ever"].setdefault(slug, {"name": name, "firstSeen": now})
+            e["lastSeen"] = now
+            if name and not e.get("name"):
+                e["name"] = name
+        print(f"Watchlist {user}: {len(films)} films read" + (f" ({err})" if err else ""))
+    with open(WATCHLISTS, "w", encoding="utf-8") as f:
+        json.dump(known, f, ensure_ascii=False, indent=1, sort_keys=True)
+
+try:
+    sync_watchlists()
+except Exception as e:  # optional; never break the diary sync
+    print(f"Watchlist sync skipped: {e}")
